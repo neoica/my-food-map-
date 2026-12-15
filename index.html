@@ -908,11 +908,27 @@
   var LABEL_FEW_MAX = 25;     // '적을 때'의 기준
   var LABEL_CAP = 80;         // 한 화면에 이보다 많으면 이름표 생략(가독성)
   var mapMarkers = [];        // 지금 지도에 올라가 있는 핀들 (현재 필터 결과)
+  var grid = Object.create(null), GRID = 0.01;  // 위경도 0.01°(약 1km) 칸 인덱스 — 화면 안 핀만 빨리 찾기
   var labeled = Object.create(null);  // L.stamp -> 이름표가 붙어 있는 핀
-  var labelTimer = null;
+  var labelTimer = null, labelLate = null;
+
+  function buildGrid(list) {
+    grid = Object.create(null);
+    for (var i = 0; i < list.length; i++) {
+      var ll = list[i].getLatLng();
+      var k = Math.floor(ll.lat / GRID) + ':' + Math.floor(ll.lng / GRID);
+      (grid[k] || (grid[k] = [])).push(list[i]);
+    }
+  }
 
   function labelName(it) {
     return it && it.name ? String(it.name).trim() : '';
+  }
+
+  /* 오른쪽 가장자리에 가까운 핀은 이름표를 핀 왼쪽에 붙여 화면 밖으로 잘리지 않게 한다 */
+  function labelDir(m) {
+    var p = map.latLngToContainerPoint(m.getLatLng());
+    return (map.getSize().x - p.x) < 155 ? 'left' : 'right';
   }
 
   function wireLabelEl(m) {
@@ -931,9 +947,10 @@
     if (labeled[st] || !labelName(m._it)) return;
     labeled[st] = m;
     var t = m.getTooltip();
+    var d = labelDir(m);
     if (!t) {
       t = m.bindTooltip(labelName(m._it), {
-        permanent: true, direction: 'right', offset: [14, 0],
+        permanent: true, direction: d, offset: [d === 'left' ? -14 : 14, 0],
         className: 'pin-label', opacity: 1, interactive: true
       });
       t.on('add', function () { wireLabelEl(m); });
@@ -950,17 +967,27 @@
     m.unbindTooltip();
   }
 
-  /* 화면 안에서 낱개(클러스터에 묻히지 않은)로 보이는 핀만 골라 이름표를 붙일지 정한다 */
+  /* 화면 안에서 낱개(클러스터에 묻히지 않은)로 보이는 핀만 골라 이름표를 붙일지 정한다.
+     칸 인덱스에서 화면 범위의 칸만 도므로 마커가 수천 개여도 이동·확대가 끊기지 않는다. */
   function labelPlan() {
     if (!map || !cluster || S.mode !== 'map') return null;
     var z = map.getZoom();
     if (z < LABEL_ZOOM_FEW) return { list: [] };
-    var bounds = map.getBounds().pad(0.06), vis = [], i, m;
-    for (i = 0; i < mapMarkers.length; i++) {
-      m = mapMarkers[i];
-      if (!bounds.contains(m.getLatLng())) continue;
-      if (cluster.getVisibleParent(m) !== m) continue;  // 클러스터에 묶인 핀은 제외
-      vis.push(m);
+    var b = map.getBounds().pad(0.06), vis = [], i, m, cell;
+    var la0 = Math.floor(b.getSouth() / GRID), la1 = Math.floor(b.getNorth() / GRID);
+    var lo0 = Math.floor(b.getWest() / GRID), lo1 = Math.floor(b.getEast() / GRID);
+    if ((la1 - la0) * (lo1 - lo0) > 4000) return { list: [] };  // 화면이 너무 넓으면 이름표 생략
+    for (var la = la0; la <= la1; la++) {
+      for (var lo = lo0; lo <= lo1; lo++) {
+        cell = grid[la + ':' + lo];
+        if (!cell) continue;
+        for (i = 0; i < cell.length; i++) {
+          m = cell[i];
+          if (!b.contains(m.getLatLng())) continue;                   // 칸 경계 밖은 제외
+          if (cluster.getVisibleParent(m) !== m) continue;            // 클러스터에 묶인 핀 제외
+          vis.push(m);
+        }
+      }
     }
     var show = z >= LABEL_ZOOM_FULL ? vis.length <= LABEL_CAP : vis.length <= LABEL_FEW_MAX;
     return { list: show ? vis : [] };
@@ -969,10 +996,16 @@
   function updateLabels() {
     var plan = labelPlan();
     if (!plan) return;
-    var want = Object.create(null), i, k;
+    var want = Object.create(null), i, k, m, t;
     for (i = 0; i < plan.list.length; i++) want[L.Util.stamp(plan.list[i])] = 1;
+    // 필요 없어진 이름표와, 방향이 바뀌어야 하는(가장자리에 걸린) 이름표를 뗍다
+    for (k in labeled) {
+      if (!want[k]) { detachLabel(labeled[k]); continue; }
+      m = labeled[k];
+      t = m.getTooltip();
+      if (t && t.options.direction !== labelDir(m)) detachLabel(m);
+    }
     for (i = 0; i < plan.list.length; i++) attachLabel(plan.list[i]);
-    for (k in labeled) if (!want[k]) detachLabel(labeled[k]);
   }
 
   function dropAllLabels() {
@@ -987,13 +1020,24 @@
   function ensureMap() {
     if (map) return true;
     if (typeof L === 'undefined' || !$('map')) return false;
-    map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 19, worldCopyJump: true, preferCanvas: true });
+    map = L.map('map', {
+      zoomControl: false, minZoom: 3, maxZoom: 19, worldCopyJump: true, preferCanvas: true,
+      /* 부드러운 확대·이동: 0.25단계 줄임, 휠 한 단계당 90px, 관성·페이드 애니메이션 */
+      zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, wheelDebounceTime: 40,
+      zoomAnimation: true, markerZoomAnimation: true, fadeAnimation: true, inertia: true,
+      inertiaDeceleration: 3200, easeLinearity: 0.25
+    });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     applyTiles();
     cluster = L.markerClusterGroup({
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
       removeOutsideVisibleBounds: true,
+      chunkedLoading: true,          // 수천 개를 한 번에 넣어도 화면이 멈추지 않게 나눠 넣기
+      chunkInterval: 100,
+      chunkDelay: 30,
+      animate: true,
+      animateAddingMarkers: false,
       disableClusteringAtZoom: 18,
       maxClusterRadius: function (z) { return z >= 15 ? 45 : 65; }
     });
@@ -1043,6 +1087,7 @@
     }
     cluster.clearLayers();
     mapMarkers = layers;
+    buildGrid(layers);
     if (layers.length) cluster.addLayers(layers);
     var emptyEl = $('mapEmpty');
     if (emptyEl) {
@@ -1058,6 +1103,9 @@
     }
     updateLabels();
     scheduleLabels();
+    // chunkedLoading으로 핀이 나눠 들어오는 중에는 아직 다 안 들어왔을 수 있어 한 번 더 맞춘다
+    clearTimeout(labelLate);
+    labelLate = setTimeout(updateLabels, 450);
   }
 
   function setMode(next) {
