@@ -287,6 +287,15 @@
   :root[data-theme="dark"] .leaflet-control-attribution{background:#101310c9!important;color:#9BA29A!important}
   :root[data-theme="dark"] .leaflet-control-attribution a{color:#9BA29A!important}
   .leaflet-bar a,.leaflet-bar a:hover{background:var(--card)!important;color:var(--text)!important;border-bottom-color:var(--line)!important}
+  /* 🏷️ 확대하면 핀 옆에 식당 이름 (네이버·카카오 지도처럼) */
+  .leaflet-tooltip.pin-label{background:var(--card);color:var(--text);border:1px solid var(--line);
+    border-radius:999px;padding:1px 7px;margin-left:0;font-size:11.5px;font-weight:600;line-height:1.45;
+    letter-spacing:-.3px;text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;box-shadow:0 1px 4px rgba(20,30,25,.18);pointer-events:auto;cursor:pointer;
+    user-select:none;-webkit-user-select:none}
+  .leaflet-tooltip.pin-label::before{display:none}
+  .leaflet-tooltip.pin-label:active{background:var(--accent-soft)}
+  :root[data-theme="dark"] .leaflet-tooltip.pin-label{box-shadow:0 1px 5px rgba(0,0,0,.6)}
   .marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background-color:transparent!important}
   .marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background-color:var(--accent)!important;
     color:var(--accent-ink)!important;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.30)}
@@ -884,7 +893,93 @@
 
   function refreshMarker(id) {
     var m = markerCache[id];
-    if (m && m._it) m.setIcon(pinIcon(m._it));
+    if (!m || !m._it) return;
+    m.setIcon(pinIcon(m._it));
+    if (m.getTooltip() && m._icon && !m.isTooltipOpen()) m.openTooltip();
+  }
+
+  /* ---------- 🏷️ 확대하면 핀 옆에 식당 이름 표시 ----------
+     이름표는 Leaflet 말풍선(tooltip)을 늘 띄워 둔 것 — 핀 위 레이어라 다른 핀에 가리지 않고,
+     이름표를 눌러도 핀과 똑같이 상세가 열린다. 줌이 낮거나 낱개 핀이 너무 많으면 아예 붙이지 않는다. */
+  var LABEL_ZOOM_FULL = 15;   // 이 배율부터는 화면에 보이는 낱개 핀마다 이름
+  var LABEL_ZOOM_FEW = 14;    // 이 배율에서는 낱개 핀이 적을 때만 이름
+  var LABEL_FEW_MAX = 25;     // '적을 때'의 기준
+  var LABEL_CAP = 80;         // 한 화면에 이보다 많으면 이름표 생략(가독성)
+  var mapMarkers = [];        // 지금 지도에 올라가 있는 핀들 (현재 필터 결과)
+  var labeled = Object.create(null);  // L.stamp -> 이름표가 붙어 있는 핀
+  var labelTimer = null;
+
+  function labelName(it) {
+    return it && it.name ? String(it.name).trim() : '';
+  }
+
+  function wireLabelEl(m) {
+    var t = m.getTooltip();
+    var el = t && t.getElement && t.getElement();
+    if (!el || el._labelWired) return;
+    el._labelWired = true;
+    el.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (m._it) showDetail(m._it, false);   // 이름표를 눌러도 핀과 같이 상세 열림
+    });
+  }
+
+  function attachLabel(m) {
+    var st = L.Util.stamp(m);
+    if (labeled[st] || !labelName(m._it)) return;
+    labeled[st] = m;
+    var t = m.getTooltip();
+    if (!t) {
+      t = m.bindTooltip(labelName(m._it), {
+        permanent: true, direction: 'right', offset: [12, 0],
+        className: 'pin-label', opacity: 1, interactive: true
+      });
+      t.on('add', function () { wireLabelEl(m); });
+    }
+    if (m._icon && !m.isTooltipOpen()) m.openTooltip();
+    wireLabelEl(m);
+  }
+
+  function detachLabel(m) {
+    var st = L.Util.stamp(m);
+    if (!labeled[st]) return;
+    delete labeled[st];
+    m.closeTooltip();
+    m.unbindTooltip();
+  }
+
+  /* 화면 안에서 낱개(클러스터에 묻히지 않은)로 보이는 핀만 골라 이름표를 붙일지 정한다 */
+  function labelPlan() {
+    if (!map || !cluster || S.mode !== 'map') return null;
+    var z = map.getZoom();
+    if (z < LABEL_ZOOM_FEW) return { list: [] };
+    var bounds = map.getBounds().pad(0.06), vis = [], i, m;
+    for (i = 0; i < mapMarkers.length; i++) {
+      m = mapMarkers[i];
+      if (!bounds.contains(m.getLatLng())) continue;
+      if (cluster.getVisibleParent(m) !== m) continue;  // 클러스터에 묶인 핀은 제외
+      vis.push(m);
+    }
+    var show = z >= LABEL_ZOOM_FULL ? vis.length <= LABEL_CAP : vis.length <= LABEL_FEW_MAX;
+    return { list: show ? vis : [] };
+  }
+
+  function updateLabels() {
+    var plan = labelPlan();
+    if (!plan) return;
+    var want = Object.create(null), i, k;
+    for (i = 0; i < plan.list.length; i++) want[L.Util.stamp(plan.list[i])] = 1;
+    for (i = 0; i < plan.list.length; i++) attachLabel(plan.list[i]);
+    for (k in labeled) if (!want[k]) detachLabel(labeled[k]);
+  }
+
+  function dropAllLabels() {
+    for (var k in labeled) detachLabel(labeled[k]);
+  }
+
+  function scheduleLabels() {
+    clearTimeout(labelTimer);
+    labelTimer = setTimeout(updateLabels, 110);
   }
 
   function ensureMap() {
@@ -901,6 +996,8 @@
       maxClusterRadius: function (z) { return z >= 15 ? 45 : 65; }
     });
     map.addLayer(cluster);
+    map.on('zoomend moveend', scheduleLabels);
+    cluster.on('animationend', scheduleLabels);
     map.setView(KOREA, 7);
     return true;
   }
@@ -943,6 +1040,7 @@
       pts.push(ll);
     }
     cluster.clearLayers();
+    mapMarkers = layers;
     if (layers.length) cluster.addLayers(layers);
     var emptyEl = $('mapEmpty');
     if (emptyEl) {
@@ -956,6 +1054,8 @@
       else map.fitBounds(L.latLngBounds(bp), { padding: [30, 30], maxZoom: 16, animate: false });
       pendingFit = false;
     }
+    updateLabels();
+    scheduleLabels();
   }
 
   function setMode(next) {
@@ -972,7 +1072,7 @@
     var sec = $('secLayout');
     if (sec) sec.classList.toggle('mapmode', S.mode === 'map');
     $('mapView').hidden = S.mode !== 'map';
-    if (S.mode !== 'map') { renderList(); return; }
+    if (S.mode !== 'map') { dropAllLabels(); renderList(); return; }
     if (ensureMap()) {
       window.requestAnimationFrame(function () {
         if (!map) return;
