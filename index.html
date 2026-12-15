@@ -917,14 +917,14 @@
       return j;
     });
 
-  function bootWithKey(key, persist) {
+  function bootWithKey(key, mode) {   // mode: 'save' | 'clear' | 'keep'
     return decryptEnv(key, ENV).then(function (data) {
-      var done = function () { boot(data); };
-      if (!persist) { forgetKey(); done(); return; }
+      if (mode === 'clear') { forgetKey(); boot(data); return; }
+      if (mode !== 'save') { boot(data); return; }
       return crypto.subtle.exportKey('raw', key)
         .then(function (raw) { saveKey(bytesB64(raw)); })
         .catch(function () {})
-        .then(done);
+        .then(function () { boot(data); });
     });
   }
 
@@ -932,14 +932,14 @@
     var k = savedKey();
     if (!k) return Promise.resolve(false);
     return importSavedKey(k)
-      .then(function (key) { return bootWithKey(key, false); })
+      .then(function (key) { return bootWithKey(key, 'keep'); })
       .then(function () { return true; })
       .catch(function () { forgetKey(); return false; });
   }
 
   function unlockWithPin(pin) {
     return deriveFromPin(pin, b64bytes(ENV.salt), parseInt(ENV.iter, 10) || 200000)
-      .then(function (key) { return bootWithKey(key, $('lockRemember').checked); });
+      .then(function (key) { return bootWithKey(key, $('lockRemember').checked ? 'save' : 'clear'); });
   }
 
   function start() {
