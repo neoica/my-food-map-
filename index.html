@@ -903,10 +903,13 @@
   /* ---------- 🏷️ 확대하면 핀 옆에 식당 이름 표시 ----------
      이름표는 Leaflet 말풍선(tooltip)을 늘 띄워 둔 것 — 핀 위 레이어라 다른 핀에 가리지 않고,
      이름표를 눌러도 핀과 똑같이 상세가 열린다. 줌이 낮거나 낱개 핀이 너무 많으면 아예 붙이지 않는다. */
-  var LABEL_ZOOM_FULL = 15;   // 이 배율부터는 화면에 보이는 낱개 핀마다 이름
-  var LABEL_ZOOM_FEW = 14;    // 이 배율에서는 낱개 핀이 적을 때만 이름
-  var LABEL_FEW_MAX = 25;     // '적을 때'의 기준
-  var LABEL_CAP = 80;         // 한 화면에 이보다 많으면 이름표 생략(가독성)
+  /* 이름표는 z14부터, 화면에 낱개로 풀린 핀이 한도를 넘지 않을 때만 (배율이 오를수록 한도를 올림).
+     0.25·0.5 단위 줌에서도 한도가 부드럽게 이어지도록 배율에 따라 계산한다. */
+  var LABEL_ZOOM_FEW = 14;
+  function labelCap(z) {
+    if (z < LABEL_ZOOM_FEW) return 0;
+    return Math.min(140, Math.round(30 * Math.pow(1.8, z - LABEL_ZOOM_FEW)));
+  }
   var mapMarkers = [];        // 지금 지도에 올라가 있는 핀들 (현재 필터 결과)
   var grid = Object.create(null), GRID = 0.01;  // 위경도 0.01°(약 1km) 칸 인덱스 — 화면 안 핀만 빨리 찾기
   var labeled = Object.create(null);  // L.stamp -> 이름표가 붙어 있는 핀
@@ -998,7 +1001,7 @@
         }
       }
     }
-    var show = z >= LABEL_ZOOM_FULL ? vis.length <= LABEL_CAP : vis.length <= LABEL_FEW_MAX;
+    var show = vis.length > 0 && vis.length <= labelCap(z);
     return { list: show ? vis : [] };
   }
 
