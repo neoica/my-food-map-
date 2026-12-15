@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v2';
+const VERSION = 'foodmap-v3';
 const SHELL = [
   './',
   './index.html',
@@ -7,7 +7,18 @@ const SHELL = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './places.enc.json'
+  './places.enc.json',
+  // 지도 보기용 로컬 라이브러리 (Leaflet 1.9.4 + Leaflet.markercluster 1.5.3)
+  './vendor/leaflet.js',
+  './vendor/leaflet.css',
+  './vendor/leaflet.markercluster.js',
+  './vendor/MarkerCluster.css',
+  './vendor/MarkerCluster.Default.css',
+  './vendor/images/marker-icon.png',
+  './vendor/images/marker-icon-2x.png',
+  './vendor/images/marker-shadow.png',
+  './vendor/images/layers.png',
+  './vendor/images/layers-2x.png'
 ];
 
 self.addEventListener('install', (e) => {
