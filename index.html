@@ -931,6 +931,15 @@
     return (map.getSize().x - p.x) < 155 ? 'left' : 'right';
   }
 
+  /* 지금 그려진 이름표가 어느 쪽에 붙어 있는지 (아직 안 그려졌으면 설정값) */
+  function labelDirOf(t, m) {
+    var el = t && t.getElement && t.getElement();
+    if (el && el.className.indexOf('leaflet-tooltip-') > -1) {
+      return el.className.indexOf('leaflet-tooltip-left') > -1 ? 'left' : 'right';
+    }
+    return t && t.options ? t.options.direction : '';
+  }
+
   function wireLabelEl(m) {
     var t = m.getTooltip();
     var el = t && t.getElement && t.getElement();
@@ -1003,9 +1012,31 @@
       if (!want[k]) { detachLabel(labeled[k]); continue; }
       m = labeled[k];
       t = m.getTooltip();
-      if (t && t.options.direction !== labelDir(m)) detachLabel(m);
+      if (t && labelDirOf(t, m) !== labelDir(m)) detachLabel(m);
     }
     for (i = 0; i < plan.list.length; i++) attachLabel(plan.list[i]);
+    clampLabels();
+  }
+
+  /* 폭이 남지 않아 지도 밖으로 삐져나간 이름표는 안쪽으로 밀어 넣는다 (화면 가장자리 대비) */
+  function clampLabels() {
+    if (!map) return;
+    var box = map.getContainer().getBoundingClientRect(), pad = 6;
+    var items = [], k, t, e, r, dx, i;
+    for (k in labeled) {
+      t = labeled[k].getTooltip();
+      e = t && t.getElement && t.getElement();
+      if (!e) continue;
+      r = e.getBoundingClientRect();
+      dx = 0;
+      if (r.right > box.right - pad) dx = (box.right - pad) - r.right;
+      else if (r.left < box.left + pad) dx = (box.left + pad) - r.left;
+      if (dx) items.push([e, dx]);
+    }
+    for (i = 0; i < items.length; i++) {
+      e = items[i][0];
+      e.style.marginLeft = ((parseFloat(e.style.marginLeft) || 0) + items[i][1]) + 'px';
+    }
   }
 
   function dropAllLabels() {
@@ -1015,6 +1046,9 @@
   function scheduleLabels() {
     clearTimeout(labelTimer);
     labelTimer = setTimeout(updateLabels, 110);
+    // 줌 애니메이션이 끝난 직후엔 아직 좌표가 자리잡지 않았을 수 있어 한 번 더 맞춘다
+    clearTimeout(labelLate);
+    labelLate = setTimeout(updateLabels, 420);
   }
 
   function ensureMap() {
@@ -1101,11 +1135,9 @@
       else map.fitBounds(L.latLngBounds(bp), { padding: [30, 30], maxZoom: 16, animate: false });
       pendingFit = false;
     }
+    // chunkedLoading으로 핀이 나눠 들어오는 중이어도 scheduleLabels의 늦은 호출이 한 번 더 맞춘다
     updateLabels();
     scheduleLabels();
-    // chunkedLoading으로 핀이 나눠 들어오는 중에는 아직 다 안 들어왔을 수 있어 한 번 더 맞춘다
-    clearTimeout(labelLate);
-    labelLate = setTimeout(updateLabels, 450);
   }
 
   function setMode(next) {
