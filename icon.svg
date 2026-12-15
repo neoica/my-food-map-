@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="내 맛집 지도">
+  <rect width="64" height="64" rx="14" fill="#1F6E58"/>
+  <path d="M32 10c-9.2 0-16.7 7.5-16.7 16.7 0 11.4 16.7 27.3 16.7 27.3s16.7-15.9 16.7-27.3C48.7 17.5 41.2 10 32 10Z" fill="#FAF8F4"/>
+  <circle cx="32" cy="26" r="6.2" fill="#1F6E58"/>
+  <circle cx="32" cy="26" r="2.4" fill="#FAF8F4"/>
+</svg>

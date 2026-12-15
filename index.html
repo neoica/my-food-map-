@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 맛집 지도</title>
+<meta name="description" content="네이버 지도 공유 폴더 26개에서 모은 6,512곳 맛집 지도. 검색·폴더·지역·업종 필터, 찜과 가본 곳 표시, 네이버/구글 지도 바로 열기.">
+<meta name="theme-color" content="#FAF8F4" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="맛집지도">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<script>
+  // resolve theme before first paint
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('foodmap.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+    // 잠금 화면이 기본값 — places.enc.json 복호화에 성공해야 목록이 보인다
+    document.documentElement.setAttribute('data-locked', '1');
+  })();
+</script>
+<style>
+  :root{
+    --bg:#FAF8F4; --bg2:#F1EDE4; --card:#FFFFFF; --text:#1A1C19; --muted:#6E736C; --muted2:#8D928B;
+    --line:#E6E0D5; --accent:#1F6E58; --accent-ink:#FFFFFF; --accent-soft:#E4F0EA;
+    --naver:#03C75A; --google:#1A73E8; --shadow:0 10px 30px rgba(20,30,25,.10); --shadow-sm:0 2px 8px rgba(20,30,25,.06);
+    --radius:14px;
+  }
+  :root[data-theme="dark"]{
+    --bg:#101310; --bg2:#181C18; --card:#1B1F1B; --text:#EAEDE6; --muted:#9BA29A; --muted2:#7F877E;
+    --line:#2A302A; --accent:#57B79C; --accent-ink:#08130F; --accent-soft:#1F342C;
+    --naver:#04B958; --google:#6BA4F8; --shadow:0 10px 30px rgba(0,0,0,.55); --shadow-sm:0 2px 8px rgba(0,0,0,.35);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    -webkit-font-smoothing:antialiased; padding-bottom:calc(28px + env(safe-area-inset-bottom));
+    overflow-wrap:anywhere;
+  }
+  button,input,select{font:inherit;color:inherit}
+  a{color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 12px}
+
+  /* header */
+  header.top{position:sticky;top:0;z-index:30;background:var(--bg);
+    background:color-mix(in srgb,var(--bg) 92%,transparent);
+    backdrop-filter:saturate(140%) blur(10px);-webkit-backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+  .top-in{display:flex;align-items:center;gap:10px;padding:9px 0}
+  .brand{display:flex;align-items:center;gap:8px;min-width:0}
+  .brand-mark{width:26px;height:26px;flex:none;border-radius:8px;background:var(--accent);display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+  .brand-mark svg{width:16px;height:16px;display:block}
+  .brand-txt{display:flex;flex-direction:column;min-width:0}
+  .brand-txt b{font-size:16px;letter-spacing:-.2px;white-space:nowrap}
+  .brand-txt span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;gap:6px;flex:none}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+    display:grid;place-items:center;cursor:pointer;color:var(--muted);transition:background .15s,color .15s}
+  .icon-btn:hover{background:var(--bg2);color:var(--text)}
+  .icon-btn svg{width:18px;height:18px;display:block}
+  #installBtn{display:none;width:auto;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--accent);border-color:var(--accent)}
+
+  /* search + controls */
+  .searchbar{padding:10px 0 0}
+  .search{position:relative}
+  .search input{width:100%;padding:12px 40px 12px 40px;border:1px solid var(--line);background:var(--card);
+    border-radius:12px;font-size:15px;outline:none;box-shadow:var(--shadow-sm);transition:border-color .15s}
+  .search input:focus{border-color:var(--accent)}
+  .search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+  .search .mag{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted2);pointer-events:none}
+  .search .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;background:transparent;
+    color:var(--muted);cursor:pointer;border-radius:8px;display:none;font-size:16px;line-height:1}
+  .search .clear.show{display:block}
+
+  .tabs{display:flex;gap:3px;background:var(--bg2);padding:3px;border-radius:12px;margin:12px 0 0}
+  .tabs button{flex:1;border:0;background:transparent;padding:8px 4px;border-radius:9px;cursor:pointer;
+    font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+  .tabs button[aria-selected="true"]{background:var(--card);color:var(--text);box-shadow:var(--shadow-sm)}
+  .tabs button .n{font-weight:500;color:var(--muted2);font-size:12px}
+
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 0}
+  .field{position:relative}
+  .field select{width:100%;appearance:none;-webkit-appearance:none;padding:9px 28px 9px 11px;border:1px solid var(--line);
+    background:var(--card);border-radius:10px;font-size:13px;cursor:pointer;text-overflow:ellipsis}
+  .field::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;margin-top:-4px;
+    border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);pointer-events:none}
+  .field select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .filter-foot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px}
+  .chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+  .linkish{border:0;background:transparent;color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px}
+  @media (min-width:700px){
+    .filters{grid-template-columns:1.3fr 1fr 1.3fr 1fr auto;align-items:center}
+    .filter-foot{grid-column:auto;justify-content:flex-end;padding-top:0}
+  }
+
+  /* layout */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 0 0}
+  .layout > section{min-width:0}
+  @media (min-width:900px){ .layout{grid-template-columns:minmax(0,1fr) 388px;align-items:start} }
+
+  .list-head{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;padding:0 2px 8px;font-size:12.5px;color:var(--muted)}
+  .list-head b{color:var(--text);font-size:13.5px}
+  .list-head .right{margin-left:auto;color:var(--muted2);white-space:nowrap}
+
+  ul.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  li.row{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+  li.row:last-child{border-bottom:0}
+  li.row:hover{background:var(--bg2)}
+  li.row.active{background:var(--accent-soft)}
+  .row-main{min-width:0;flex:1}
+  .row-name{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:650;letter-spacing:-.2px;line-height:1.3}
+  .row-name .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:3px;font-size:12px;color:var(--muted)}
+  .dot{color:var(--muted2);opacity:.7}
+  .tag{background:var(--bg2);border-radius:6px;padding:1px 6px;font-size:11px;color:var(--muted);white-space:nowrap}
+  .tag.memo{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .row-addr{margin-top:2px;font-size:12px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap;flex:none}
+  .badge.closed{background:#8C2F2F1A;color:#B4483F}
+  :root[data-theme="dark"] .badge.closed{background:#4a2320;color:#F09A93}
+  .row-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;flex:none}
+  .ic{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;
+    display:grid;place-items:center;font-size:14px;line-height:1;color:var(--muted2);padding:0;transition:transform .1s,color .15s,border-color .15s}
+  .ic:active{transform:scale(.92)}
+  .ic.on{color:#D2483F;border-color:#D2483F55;background:#D2483F14}
+  .mini-links{display:flex;gap:5px}
+  .mini-links a{width:27px;height:26px;border-radius:8px;display:grid;place-items:center;text-decoration:none;
+    font-size:11px;font-weight:800;letter-spacing:-.3px}
+  .mini-links a.nv{background:var(--naver);color:#fff}
+  .mini-links a.gg{background:var(--bg2);color:var(--google);border:1px solid var(--line)}
+
+  .more-wrap{display:flex;justify-content:center;padding:14px 0 4px}
+  .btn-more{width:100%;max-width:420px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    font-size:13.5px;font-weight:600;cursor:pointer;color:var(--accent)}
+  .btn-more:hover{background:var(--bg2)}
+  .btn-more:disabled{color:var(--muted2);cursor:default}
+
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:34px 18px;text-align:center;color:var(--muted)}
+  .empty b{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+  .empty button{margin-top:14px;border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:600}
+  .hint{font-size:11.5px;color:var(--muted2);padding:14px 4px 0;line-height:1.6}
+
+  /* desktop detail pane */
+  aside.detail{display:none}
+  @media (min-width:900px){
+    header.top{position:static}
+    aside.detail{display:block;position:sticky;top:16px;background:var(--card);border:1px solid var(--line);
+      border-radius:var(--radius);box-shadow:var(--shadow-sm);max-height:calc(100vh - 32px);overflow:auto}
+  }
+  .d-empty{padding:26px 20px;color:var(--muted);font-size:13px;line-height:1.7}
+  .d-empty .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 0}
+  .d-empty .sum div{background:var(--bg2);border-radius:10px;padding:10px 12px}
+  .d-empty .sum span{display:block;font-size:11.5px;color:var(--muted2)}
+  .d-empty .sum b{font-size:17px;color:var(--text)}
+
+  .d-head{display:flex;gap:10px;align-items:flex-start;padding:16px 16px 0}
+  .d-name{font-size:18px;font-weight:750;letter-spacing:-.3px;line-height:1.3;flex:1;min-width:0}
+  .d-x{width:30px;height:30px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--muted);display:none}
+  .d-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+  .chip{font-size:11.5px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:7px;padding:3px 8px}
+  .chip.plain{background:var(--bg2);color:var(--muted)}
+  .d-rows{padding:14px 16px 0;display:grid;gap:9px}
+  .d-row{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:13px;align-items:start}
+  .d-row .k{color:var(--muted2);font-size:11.5px;padding-top:2px}
+  .d-row .v{min-width:0;line-height:1.5}
+  .d-row .v.small{font-size:12px;color:var(--muted)}
+  .d-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 16px 0}
+  .map-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 10px;border-radius:11px;
+    text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+  .map-btn.nv{background:var(--naver);color:#fff}
+  .map-btn.gg{background:var(--card);color:var(--google);border:1.5px solid var(--line)}
+  .map-btn:active{transform:scale(.985)}
+  .d-toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px 0}
+  .tg{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:11px;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--muted)}
+  .tg.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .tg.fav.on{background:#D2483F14;border-color:#D2483F55;color:#D2483F}
+  .d-foot{display:flex;align-items:center;gap:8px;padding:12px 16px 18px}
+  .copy{border:1px solid var(--line);background:var(--bg2);border-radius:9px;padding:8px 12px;font-size:12px;cursor:pointer;color:var(--muted)}
+
+  /* mobile bottom sheet */
+  .backdrop{position:fixed;inset:0;background:rgba(10,14,11,.42);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+  .backdrop.open{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:20px 20px 0 0;
+    box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(102%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
+    max-height:88vh;overflow:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .sheet.open{transform:none}
+  .sheet .d-x{display:grid;place-items:center}
+  .grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+  @media (min-width:900px){ .sheet,.backdrop{display:none!important} }
+
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#1A1C19;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;z-index:60;max-width:80vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+    display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* lock screen */
+  .lock{display:none;position:fixed;inset:0;z-index:80;background:var(--bg);align-items:center;justify-content:center;
+    padding:24px calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+  html[data-locked="1"] .lock{display:flex}
+  html[data-locked="1"] header.top,html[data-locked="1"] .wrap,html[data-locked="1"] .sheet,
+  html[data-locked="1"] .backdrop,html[data-locked="1"] .toast{display:none !important}
+  .lock-card{width:100%;max-width:352px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:26px 22px 20px;text-align:center}
+  .lock-mark{width:54px;height:54px;margin:0 auto 12px;border-radius:17px;background:var(--accent-soft);
+    display:grid;place-items:center;font-size:25px;line-height:1}
+  .lock-card h1{margin:0;font-size:18px;font-weight:750;letter-spacing:-.3px}
+  .lock-sub{margin:7px 0 18px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .lock input[type="password"]{width:100%;padding:12px 14px;border:1px solid var(--line);background:var(--bg);
+    border-radius:11px;font-size:16px;outline:none;text-align:center;letter-spacing:.12em}
+  .lock input[type="password"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .lock input[type="password"]:disabled{opacity:.6}
+  .lock .chk{justify-content:center;margin:12px 0 0;font-size:12px}
+  .lock-go{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--accent);
+    color:var(--accent-ink);font-size:15px;font-weight:700;cursor:pointer}
+  .lock-go:disabled{opacity:.55;cursor:default}
+  .lock-err{margin:10px 0 0;font-size:12.5px;font-weight:600;color:#B4483F;line-height:1.5}
+  :root[data-theme="dark"] .lock-err{color:#F09A93}
+  .lock-foot{margin:16px 0 0;font-size:11px;color:var(--muted2);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="lock" id="lockScreen">
+  <div class="lock-card" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-mark" aria-hidden="true">🔒</div>
+    <h1 id="lockTitle">🔒 내 맛집 지도</h1>
+    <p class="lock-sub">비밀번호를 입력하면 6,512곳 맛집 지도가 열려요</p>
+    <form id="lockForm" autocomplete="off" novalidate>
+      <input id="pin" type="password" inputmode="text" autocomplete="current-password" enterkeyhint="go"
+             placeholder="비밀번호" aria-label="비밀번호">
+      <label class="chk"><input type="checkbox" id="lockRemember" checked> 이 기기에서 잠금 해제 유지</label>
+      <button class="lock-go" id="unlockBtn" type="submit">열기</button>
+      <p class="lock-err" id="lockErr" role="alert" hidden></p>
+    </form>
+    <p class="lock-foot">비밀번호는 이 브라우저 안에서만 확인해요.</p>
+  </div>
+</div>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none"><path d="M32 7c-10.5 0-19 8.5-19 19 0 13 19 31 19 31s19-18 19-31C51 15.5 42.5 7 32 7Z" fill="#fff"/><circle cx="32" cy="25.5" r="6.8" fill="#1F6E58"/></svg>
+      </span>
+      <span class="brand-txt">
+        <b>내 맛집 지도</b>
+        <span id="stat">불러오는 중…</span>
+      </span>
+    </div>
+    <div class="top-actions">
+      <button id="installBtn" class="icon-btn" type="button" title="홈 화면에 추가">설치</button>
+      <button id="lockBtn" class="icon-btn" type="button" title="잠금" aria-label="잠금">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>
+      </button>
+      <button id="themeBtn" class="icon-btn" type="button" title="밝게/어둡게" aria-label="밝게/어둡게 전환">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="searchbar">
+      <div class="search">
+        <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
+               placeholder="이름·주소·동·업종·폴더·메모 검색" aria-label="검색">
+        <button id="qClear" class="clear" type="button" aria-label="검색어 지우기">✕</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs" role="tablist">
+      <button role="tab" data-tab="all" aria-selected="true">전체 <span class="n" id="cAll"></span></button>
+      <button role="tab" data-tab="fav" aria-selected="false">❤️ 찜한 곳 <span class="n" id="cFav"></span></button>
+      <button role="tab" data-tab="vis" aria-selected="false">✅ 가본 곳 <span class="n" id="cVis"></span></button>
+  </div>
+  <div class="filters">
+      <label class="field"><span class="sr" hidden>폴더</span>
+        <select id="fFolder" aria-label="폴더"><option value="">폴더 전체</option></select></label>
+      <label class="field"><span class="sr" hidden>지역</span>
+        <select id="fSido" aria-label="지역(시도)"><option value="">지역 전체</option></select></label>
+      <label class="field"><span class="sr" hidden>업종</span>
+        <select id="fCat" aria-label="업종"><option value="">업종 전체</option></select></label>
+      <label class="field"><span class="sr" hidden>정렬</span>
+        <select id="fSort" aria-label="정렬">
+          <option value="saved">저장순</option>
+          <option value="name">이름순</option>
+        </select></label>
+      <div class="filter-foot">
+        <label class="chk"><input type="checkbox" id="dedupe"> 중복 장소 묶기 <span id="dedupeN" class="tag"></span></label>
+        <button class="linkish" id="resetBtn" type="button">필터 초기화</button>
+      </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="layout">
+    <section>
+      <div class="list-head">
+        <b id="resCount">—</b><span id="resLabel">곳</span>
+        <span class="right" id="resNote"></span>
+      </div>
+      <ul class="list" id="list" aria-label="장소 목록"></ul>
+      <div class="empty" id="empty" hidden>
+        <b>조건에 맞는 곳이 없어요</b>
+        <span id="emptyMsg">검색어나 필터를 바꿔보세요.</span><br>
+        <button type="button" id="emptyReset">필터 초기화</button>
+      </div>
+      <div class="more-wrap" id="moreWrap" hidden>
+        <button class="btn-more" id="moreBtn" type="button">더 보기</button>
+      </div>
+      <p class="hint">
+        네이버 지도 공유 폴더 26개에서 모은 6,512곳입니다. ❤️ 찜과 ✅ 가본 곳 표시는 이 기기 브라우저에만 저장돼요.
+        <span id="builtAt"></span>
+      </p>
+    </section>
+
+    <aside class="detail" id="pane" aria-live="polite">
+      <div class="d-empty" id="paneEmpty">
+        목록에서 장소를 누르면 여기에 상세 정보가 나옵니다.<br>
+        네이버·구글 지도는 한 번 눌러 바로 열려요.
+        <div class="sum">
+          <div><span>전체 장소</span><b id="sTotal">—</b></div>
+          <div><span>폴더</span><b id="sFolders">—</b></div>
+          <div><span>❤️ 찜</span><b id="sFav">0</b></div>
+          <div><span>✅ 가본 곳</span><b id="sVis">0</b></div>
+        </div>
+      </div>
+      <div id="paneBody"></div>
+    </aside>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="장소 상세">
+  <div class="grip"></div>
+  <div id="sheetBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1' };
+  var PAGE = 40;
+
+  var S = {
+    raw: [], items: [], uni: [], seen: [], view: [],
+    q: '', tab: 'all', folder: '', sido: '', cat: '', sort: 'saved', dedupe: false,
+    shown: PAGE, cur: null, ready: false
+  };
+  var fav = loadMap(LSK.fav), vis = loadMap(LSK.vis);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $('list'), paneBody = $('paneBody'), sheetBody = $('sheetBody');
+
+  function loadMap(k) {
+    try { var v = JSON.parse(localStorage.getItem(k) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+  }
+  function saveMap(k, m) { try { localStorage.setItem(k, JSON.stringify(m)); } catch (e) {} }
+  function nf(n) { return (n || 0).toLocaleString('ko-KR'); }
+  function norm(s) { return (s || '').toLowerCase().replace(/\s+/g, ''); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function hasFav(id) { return Object.prototype.hasOwnProperty.call(fav, id); }
+  function hasVis(id) { return Object.prototype.hasOwnProperty.call(vis, id); }
+
+  function naverHref(it) {
+    if (it.url && it.url.indexOf('/entry/place/') > -1) return it.url;
+    var q = [it.name, it.addr].filter(Boolean).join(' ');
+    return 'https://map.naver.com/p/search/' + encodeURIComponent(q || it.name);
+  }
+  function googleHref(it) {
+    var addr = it.addr || it.jibun || '';
+    var q = [it.name, addr].filter(Boolean).join(' ');
+    if (!q) q = (it.lat && it.lon) ? (it.lat + ',' + it.lon) : it.name;
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  }
+  function regionText(it) {
+    return [it.sido, it.gu, it.dong].filter(Boolean).join(' ') || '지역 미상';
+  }
+
+  /* ---------- data ---------- */
+  function normalize(raw) {
+    return {
+      id: raw.id, name: raw.name || '(이름 없음)',
+      addr: raw.addr || '', jibun: raw.jibun || '',
+      sido: raw.sido || '', gu: raw.gu || '', dong: raw.dong || '',
+      cat: raw.cat || '기타', folders: [raw.folder].concat(raw.also || []),
+      lat: raw.lat, lon: raw.lon, url: raw.url || '', memo: raw.memo || '',
+      closed: !!raw.closed, idx: 0
+    };
+  }
+
+  function build() {
+    // full list (folder rows kept, 6,512)
+    S.items = S.raw.map(function (r, i) { var it = normalize(r); it.idx = i; return it; });
+    // deduped list (one row per place id, folders merged)
+    var byId = Object.create(null), uni = [];
+    S.items.forEach(function (it) {
+      var g = byId[it.id];
+      if (!g) {
+        g = byId[it.id] = {
+          id: it.id, name: it.name, addr: it.addr, jibun: it.jibun, sido: it.sido, gu: it.gu, dong: it.dong,
+          cat: it.cat, folders: it.folders.slice(), lat: it.lat, lon: it.lon, url: it.url, memo: it.memo,
+          closed: it.closed, idx: it.idx
+        };
+        uni.push(g);
+      } else {
+        it.folders.forEach(function (f) { if (g.folders.indexOf(f) < 0) g.folders.push(f); });
+        if (!g.memo && it.memo) g.memo = it.memo;
+        if (!g.addr && it.addr) g.addr = it.addr;
+      }
+    });
+    S.uni = uni;
+  }
+
+  function base() { return S.dedupe ? S.uni : S.items; }
+
+  function compute() {
+    var tokens = S.q.trim() ? S.q.trim().split(/\s+/).map(norm).filter(Boolean) : [];
+    var out = [], arr = base(), i, it, ok, t, h;
+    for (i = 0; i < arr.length; i++) {
+      it = arr[i];
+      if (S.tab === 'fav' && !hasFav(it.id)) continue;
+      if (S.tab === 'vis' && !hasVis(it.id)) continue;
+      if (S.folder && it.folders.indexOf(S.folder) < 0) continue;
+      if (S.sido && it.sido !== S.sido) continue;
+      if (S.cat && it.cat !== S.cat) continue;
+      if (tokens.length) {
+        h = it._h || (it._h = norm([it.name, it.addr, it.jibun, it.sido, it.gu, it.dong, it.cat, it.folders.join(' '), it.memo].join(' ')));
+        ok = true;
+        for (t = 0; t < tokens.length; t++) { if (tokens[t] && h.indexOf(tokens[t]) < 0) { ok = false; break; } }
+        if (!ok) continue;
+      }
+      out.push(it);
+    }
+    if (S.sort === 'name') {
+      out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    } else if (S.tab === 'fav') {
+      out.sort(function (a, b) { return (fav[b.id] || 0) - (fav[a.id] || 0); });
+    } else if (S.tab === 'vis') {
+      out.sort(function (a, b) { return (vis[b.id] || 0) - (vis[a.id] || 0); });
+    }
+    S.view = out;
+    S.shown = PAGE;
+  }
+
+  /* ---------- render ---------- */
+  function renderList() {
+    var frag = document.createDocumentFragment();
+    var end = Math.min(S.shown, S.view.length);
+    for (var i = 0; i < end; i++) frag.appendChild(rowEl(S.view[i]));
+    list.innerHTML = '';
+    list.appendChild(frag);
+    list.hidden = S.view.length === 0;
+    $('empty').hidden = !(S.ready && S.view.length === 0);
+    $('moreWrap').hidden = end >= S.view.length;
+    if (end < S.view.length) $('moreBtn').textContent = '더 보기 (' + nf(S.view.length - end) + '곳 남음)';
+    $('resCount').textContent = nf(S.view.length);
+    $('resNote').textContent = S.view.length ? (nf(end) + '곳 표시' + (S.dedupe ? ' · 중복 묶음' : '')) : '';
+    if (S.ready && S.view.length === 0) {
+      var msg = S.tab === 'fav'
+        ? (Object.keys(fav).length ? '조건에 맞는 찜한 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 찜한 곳이 없어요. 목록의 ♡ 를 누르면 여기에 모입니다.')
+        : S.tab === 'vis'
+          ? (Object.keys(vis).length ? '조건에 맞는 가본 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 가본 곳으로 표시한 장소가 없어요. 상세에서 ✓ 를 눌러보세요.')
+          : '검색어나 필터를 바꿔보세요.';
+      $('emptyMsg').textContent = msg;
+    }
+  }
+
+  function rowEl(it) {
+    var li = document.createElement('li');
+    li.className = 'row' + (S.cur && S.cur.id === it.id ? ' active' : '');
+    li.dataset.id = it.id;
+
+    var main = document.createElement('div'); main.className = 'row-main';
+    var nm = document.createElement('div'); nm.className = 'row-name';
+    var tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = it.name; nm.appendChild(tx);
+    if (it.closed) { var b = document.createElement('span'); b.className = 'badge closed'; b.textContent = '폐업'; nm.appendChild(b); }
+    main.appendChild(nm);
+
+    var meta = document.createElement('div'); meta.className = 'row-meta';
+    var reg = [it.sido, it.gu].filter(Boolean).join(' ') || '지역 미상';
+    meta.appendChild(document.createTextNode(reg));
+    if (it.dong) { meta.appendChild(dot()); meta.appendChild(document.createTextNode(it.dong)); }
+    meta.appendChild(dot());
+    meta.appendChild(document.createTextNode(it.cat));
+    var f0 = document.createElement('span'); f0.className = 'tag';
+    f0.textContent = it.folders[0] + (it.folders.length > 1 ? ' +' + (it.folders.length - 1) : '');
+    meta.appendChild(f0);
+    if (it.memo) { var mm = document.createElement('span'); mm.className = 'tag memo'; mm.textContent = '💬 ' + it.memo; meta.appendChild(mm); }
+    main.appendChild(meta);
+
+    var ad = document.createElement('div'); ad.className = 'row-addr';
+    ad.textContent = it.addr || it.jibun || '주소 정보 없음';
+    main.appendChild(ad);
+
+    var side = document.createElement('div'); side.className = 'row-side';
+    var hb = document.createElement('button');
+    hb.type = 'button'; hb.dataset.act = 'fav'; hb.className = 'ic' + (hasFav(it.id) ? ' on' : '');
+    hb.textContent = hasFav(it.id) ? '♥' : '♡';
+    hb.setAttribute('aria-label', (hasFav(it.id) ? '찜 해제: ' : '찜하기: ') + it.name);
+    side.appendChild(hb);
+
+    var ml = document.createElement('div'); ml.className = 'mini-links';
+    ml.appendChild(mapLink(naverHref(it), 'nv', 'N', '네이버 지도에서 열기: ' + it.name));
+    ml.appendChild(mapLink(googleHref(it), 'gg', 'G', '구글 지도에서 열기: ' + it.name));
+    side.appendChild(ml);
+
+    li.appendChild(main); li.appendChild(side);
+    return li;
+  }
+  function dot() { var d = document.createElement('span'); d.className = 'dot'; d.textContent = '·'; return d; }
+  function mapLink(href, cls, label, aria) {
+    var a = document.createElement('a');
+    a.className = cls; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = label; a.setAttribute('aria-label', aria);
+    a.dataset.nav = '1';
+    return a;
+  }
+
+  function detailHTML(it) {
+    var chips = it.folders.map(function (f, i) {
+      return '<span class="chip' + (i ? ' plain' : '') + '">' + esc(f) + '</span>';
+    }).join('');
+    var rows = '';
+    if (it.addr) rows += rowHtml('주소', esc(it.addr));
+    else rows += rowHtml('주소', '<span class="small">주소 정보 없음 (좌표만 있음)</span>');
+    if (it.jibun && it.jibun !== it.addr) rows += rowHtml('지번', '<span class="small">' + esc(it.jibun) + '</span>');
+    rows += rowHtml('지역', esc(regionText(it)));
+    rows += rowHtml('업종', esc(it.cat));
+    if (it.memo) rows += rowHtml('메모', '<span style="color:var(--accent);font-weight:600">' + esc(it.memo) + '</span>');
+
+    return '' +
+      '<div class="d-head">' +
+        '<div class="d-name">' + esc(it.name) + (it.closed ? ' <span class="badge closed">폐업·삭제</span>' : '') + '</div>' +
+        '<button class="d-x" type="button" data-act="close" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="d-chips">' + chips + '</div>' +
+      '<div class="d-rows">' + rows + '</div>' +
+      '<div class="d-actions">' +
+        '<a class="map-btn nv" href="' + esc(naverHref(it)) + '" target="_blank" rel="noopener noreferrer">네이버 지도 열기 ↗</a>' +
+        '<a class="map-btn gg" href="' + esc(googleHref(it)) + '" target="_blank" rel="noopener noreferrer">Google 지도 열기 ↗</a>' +
+      '</div>' +
+      '<div class="d-toggles">' +
+        '<button class="tg fav' + (hasFav(it.id) ? ' on' : '') + '" type="button" data-act="fav">' + (hasFav(it.id) ? '♥ 찜한 곳' : '♡ 찜하기') + '</button>' +
+        '<button class="tg vis' + (hasVis(it.id) ? ' on' : '') + '" type="button" data-act="vis">' + (hasVis(it.id) ? '✓ 가본 곳' : '✓ 가봤어요') + '</button>' +
+      '</div>' +
+      '<div class="d-foot">' +
+        '<button class="copy" type="button" data-act="copy">주소 복사</button>' +
+        '<span class="small" style="font-size:11.5px;color:var(--muted2)">' + esc(it.lat ? it.lat + ', ' + it.lon : '') + '</span>' +
+      '</div>';
+  }
+  function rowHtml(k, v, cls) {
+    return '<div class="d-row"><div class="k">' + k + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + v + '</div></div>';
+  }
+
+  function showDetail(it, fromList) {
+    S.cur = it;
+    paneBody.innerHTML = detailHTML(it);
+    $('paneEmpty').hidden = true;
+    sheetBody.innerHTML = detailHTML(it);
+    if (window.matchMedia('(max-width: 899px)').matches) openSheet();
+    Array.prototype.forEach.call(list.children, function (li) {
+      li.classList.toggle('active', li.dataset.id === it.id);
+    });
+    if (!window.matchMedia('(max-width: 899px)').matches && fromList) {
+      try { paneBody.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
+  }
+
+  function closeDetail() {
+    S.cur = null;
+    paneBody.innerHTML = '';
+    $('paneEmpty').hidden = false;
+    sheetBody.innerHTML = '';
+    Array.prototype.forEach.call(list.children, function (li) { li.classList.remove('active'); });
+    closeSheet();
+  }
+
+  function openSheet() { $('sheet').classList.add('open'); $('backdrop').classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeSheet() { $('sheet').classList.remove('open'); $('backdrop').classList.remove('open'); document.body.style.overflow = ''; }
+
+  function refresh() {
+    compute();
+    renderList();
+    updateCounts();
+  }
+
+  function updateCounts() {
+    var b = base();
+    $('cAll').textContent = nf(b.length);
+    $('cFav').textContent = nf(Object.keys(fav).length);
+    $('cVis').textContent = nf(Object.keys(vis).length);
+    $('sFav').textContent = nf(Object.keys(fav).length);
+    $('sVis').textContent = nf(Object.keys(vis).length);
+  }
+
+  /* ---------- actions ---------- */
+  function toggleFav(id) {
+    if (hasFav(id)) delete fav[id]; else fav[id] = Date.now();
+    saveMap(LSK.fav, fav);
+    afterToggle(id);
+  }
+  function toggleVis(id) {
+    if (hasVis(id)) delete vis[id]; else vis[id] = Date.now();
+    saveMap(LSK.vis, vis);
+    afterToggle(id);
+  }
+  function afterToggle(id) {
+    var li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
+    if (li) {
+      var b = li.querySelector('[data-act="fav"]');
+      if (b) { b.classList.toggle('on', hasFav(id)); b.textContent = hasFav(id) ? '♥' : '♡'; }
+    }
+    if (S.cur && S.cur.id === id) showDetail(S.cur, false);
+    updateCounts();
+    if (S.tab !== 'all') { compute(); renderList(); if (S.cur) { /* keep detail */ } }
+  }
+
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1600);
+  }
+
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('주소를 복사했어요'); },
+        function () { fallbackCopy(txt); });
+    } else fallbackCopy(txt);
+  }
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('주소를 복사했어요'); } catch (e) { toast('복사하지 못했어요'); }
+    document.body.removeChild(ta);
+  }
+
+  function handleClick(e) {
+    var a = e.target.closest('a[data-nav]');
+    if (a) return; // let the browser open the map
+    var act = e.target.closest('[data-act]');
+    if (act) {
+      var actName = act.dataset.act;
+      if (actName === 'close') { closeDetail(); return; }
+      var row = act.closest('li.row');
+      var id = row ? row.dataset.id : (S.cur && S.cur.id);
+      if (!id) return;
+      if (actName === 'fav') { e.preventDefault(); e.stopPropagation(); toggleFav(id); return; }
+      if (actName === 'vis') { e.preventDefault(); e.stopPropagation(); toggleVis(id); return; }
+      if (actName === 'copy') {
+        var it = findItem(id);
+        if (it) copyText([it.name, it.addr || it.jibun].filter(Boolean).join(' '));
+        return;
+      }
+    }
+    var li = e.target.closest('li.row');
+    if (li) {
+      var item = findItem(li.dataset.id);
+      if (item) showDetail(item, true);
+    }
+  }
+  function findItem(id) {
+    var arr = base();
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+    for (var j = 0; j < S.items.length; j++) if (S.items[j].id === id) return S.items[j];
+    return null;
+  }
+
+  /* ---------- wiring ---------- */
+  list.addEventListener('click', handleClick);
+  paneBody.addEventListener('click', handleClick);
+  sheetBody.addEventListener('click', handleClick);
+  $('backdrop').addEventListener('click', closeDetail);
+
+  var qTimer;
+  $('q').addEventListener('input', function () {
+    var v = this.value;
+    $('qClear').classList.toggle('show', !!v);
+    clearTimeout(qTimer);
+    qTimer = setTimeout(function () { S.q = v; refresh(); }, 130);
+  });
+  $('qClear').addEventListener('click', function () { $('q').value = ''; S.q = ''; this.classList.remove('show'); refresh(); $('q').focus(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      S.tab = b.dataset.tab;
+      try { localStorage.setItem(LSK.tab, S.tab); } catch (e) {}
+      refresh();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  $('fFolder').addEventListener('change', function () { S.folder = this.value; refresh(); });
+  $('fSido').addEventListener('change', function () { S.sido = this.value; refresh(); });
+  $('fCat').addEventListener('change', function () { S.cat = this.value; refresh(); });
+  $('fSort').addEventListener('change', function () { S.sort = this.value; try { localStorage.setItem(LSK.sort, S.sort); } catch (e) {} refresh(); });
+  $('dedupe').addEventListener('change', function () {
+    S.dedupe = this.checked; try { localStorage.setItem(LSK.dedupe, S.dedupe ? '1' : '0'); } catch (e) {}
+    closeDetail(); refresh();
+  });
+  $('moreBtn').addEventListener('click', function () { S.shown += PAGE; renderList(); });
+
+  function resetFilters() {
+    S.q = ''; $('q').value = ''; $('qClear').classList.remove('show');
+    S.folder = ''; S.sido = ''; S.cat = ''; S.sort = 'saved';
+    $('fFolder').value = ''; $('fSido').value = ''; $('fCat').value = ''; $('fSort').value = 'saved';
+    S.tab = 'all';
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', String(x.dataset.tab === 'all')); });
+    refresh();
+  }
+  $('resetBtn').addEventListener('click', resetFilters);
+  $('emptyReset').addEventListener('click', resetFilters);
+
+  $('themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem(LSK.theme, next); } catch (e) {}
+    syncThemeColor();
+  });
+  function syncThemeColor() {
+    var m = $('themeColor');
+    if (m) m.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'dark' ? '#101310' : '#FAF8F4');
+  }
+  syncThemeColor();
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(max-width: 899px)');
+    var onMq = function (e) { if (!e.matches) closeSheet(); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeDetail(); return; }
+    if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
+  });
+
+  var startX = 0, startY = 0, dragging = false;
+  var sh = $('sheet');
+  sh.addEventListener('touchstart', function (e) {
+    if (sh.scrollTop > 0) return;
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY; dragging = true; sh.style.transition = 'none';
+  }, { passive: true });
+  sh.addEventListener('touchmove', function (e) {
+    if (!dragging) return;
+    var dy = e.touches[0].clientY - startY;
+    if (dy > 0) sh.style.transform = 'translateY(' + dy + 'px)';
+  }, { passive: true });
+  sh.addEventListener('touchend', function (e) {
+    if (!dragging) return;
+    dragging = false; sh.style.transition = '';
+    var dy = (e.changedTouches[0] ? e.changedTouches[0].clientY - startY : 0);
+    sh.style.transform = '';
+    if (dy > 90) closeDetail();
+  });
+
+  /* ---------- PWA install ---------- */
+  var deferred = null;
+  var installBtn = $('installBtn');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    installBtn.style.display = 'block';
+  });
+  installBtn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; installBtn.style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function () { installBtn.style.display = 'none'; });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+
+  /* ---------- boot ---------- */
+  function populate() {
+    var folders = [], sidos = [], cats = [];
+    S.raw.forEach(function (r) {
+      if (folders.indexOf(r.folder) < 0) folders.push(r.folder);
+      if (r.sido && sidos.indexOf(r.sido) < 0) sidos.push(r.sido);
+      if (cats.indexOf(r.cat) < 0) cats.push(r.cat);
+    });
+    // keep collected folder order, then by count
+    var fCount = {}; S.raw.forEach(function (r) { fCount[r.folder] = (fCount[r.folder] || 0) + 1; });
+    folders.sort(function (a, b) { return fCount[b] - fCount[a] || a.localeCompare(b, 'ko'); });
+
+    var fSel = $('fFolder');
+    while (fSel.options.length > 1) fSel.remove(1);
+    folders.forEach(function (f) {
+      var o = document.createElement('option'); o.value = f; o.textContent = f + ' (' + nf(fCount[f]) + ')'; fSel.appendChild(o);
+    });
+    var sidoOrder = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+    sidos.sort(function (a, b) {
+      var ia = sidoOrder.indexOf(a), ib = sidoOrder.indexOf(b);
+      if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+      return ia - ib || a.localeCompare(b, 'ko');
+    });
+    var sCount = {}; S.raw.forEach(function (r) { if (r.sido) sCount[r.sido] = (sCount[r.sido] || 0) + 1; });
+    var sSel = $('fSido');
+    while (sSel.options.length > 1) sSel.remove(1);
+    sidos.forEach(function (s) {
+      var o = document.createElement('option'); o.value = s; o.textContent = s + ' (' + nf(sCount[s]) + ')'; sSel.appendChild(o);
+    });
+    var cCount = {}; S.raw.forEach(function (r) { cCount[r.cat] = (cCount[r.cat] || 0) + 1; });
+    cats.sort(function (a, b) { return cCount[b] - cCount[a] || a.localeCompare(b, 'ko'); });
+    var cSel = $('fCat');
+    while (cSel.options.length > 1) cSel.remove(1);
+    cats.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c + ' (' + nf(cCount[c]) + ')'; cSel.appendChild(o);
+    });
+
+    $('stat').textContent = nf(S.raw.length) + '곳 · 폴더 ' + folders.length + '개';
+    $('sTotal').textContent = nf(S.raw.length);
+    $('sFolders').textContent = folders.length;
+    $('dedupeN').textContent = nf(S.uni.length);
+    $('builtAt').textContent = S.meta && S.meta.generatedAt ? ' (' + new Date(S.meta.generatedAt).toLocaleDateString('ko-KR') + ' 수집)' : '';
+  }
+
+  function restorePrefs() {
+    try {
+      var t = localStorage.getItem(LSK.tab);
+      if (t === 'fav' || t === 'vis' || t === 'all') S.tab = t;
+      var so = localStorage.getItem(LSK.sort);
+      if (so === 'name' || so === 'saved') S.sort = so;
+      S.dedupe = localStorage.getItem(LSK.dedupe) === '1';
+    } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) {
+      x.setAttribute('aria-selected', String(x.dataset.tab === S.tab));
+    });
+    $('fSort').value = S.sort;
+    $('dedupe').checked = S.dedupe;
+  }
+
+  /* ---------- 잠금 해제 (PBKDF2-HMAC-SHA256 200,000 + AES-256-GCM) ---------- */
+  var LSK_KEY = 'foodmap.key.v1';   // '이 기기에서 잠금 해제 유지'를 쓴 경우에만 저장하는 base64 원본 키
+  var ENC_URL = './places.enc.json';
+
+  function b64bytes(b64) {
+    var s = atob(b64), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+  function bytesB64(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+  function deriveFromPin(pin, salt, iter) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pin), { name: 'PBKDF2' }, false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+      });
+  }
+  function importSavedKey(b64) {
+    return crypto.subtle.importKey('raw', b64bytes(b64), { name: 'AES-GCM' }, true, ['decrypt']);
+  }
+  function decryptEnv(key, env) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64bytes(env.iv), tagLength: 128 }, key, b64bytes(env.ct))
+      .then(function (buf) {
+        return JSON.parse(new TextDecoder('utf-8').decode(buf));
+      });
+  }
+  function savedKey() { try { return localStorage.getItem(LSK_KEY) || ''; } catch (e) { return ''; } }
+  function saveKey(b64) { try { localStorage.setItem(LSK_KEY, b64); } catch (e) {} }
+  function forgetKey() { try { localStorage.removeItem(LSK_KEY); } catch (e) {} }
+
+  var ENV = null, lockBusy = false;
+
+  function lockError(msg) {
+    var e = $('lockErr');
+    if (!msg) { e.hidden = true; e.textContent = ''; return; }
+    e.hidden = false; e.textContent = msg;
+  }
+  function lockWait(on, label) {
+    lockBusy = on;
+    $('unlockBtn').disabled = on;
+    $('pin').disabled = on;
+    $('unlockBtn').textContent = on ? (label || '확인 중…') : '열기';
+  }
+
+  function boot(data) {
+    S.meta = data;
+    S.raw = data.places || [];
+    build();
+    restorePrefs();
+    populate();
+    S.ready = true;
+    refresh();
+    lockError('');
+    document.documentElement.setAttribute('data-locked', '0');
+  }
+
+  var loadingEnv = fetch(ENC_URL, { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) {
+      if (!j || j.v !== 1 || !j.salt || !j.iv || !j.ct) throw new Error('형식 확인 실패');
+      return j;
+    });
+
+  function bootWithKey(key, persist) {
+    return decryptEnv(key, ENV).then(function (data) {
+      var done = function () { boot(data); };
+      if (!persist) { forgetKey(); done(); return; }
+      return crypto.subtle.exportKey('raw', key)
+        .then(function (raw) { saveKey(bytesB64(raw)); })
+        .catch(function () {})
+        .then(done);
+    });
+  }
+
+  function trySavedKey() {
+    var k = savedKey();
+    if (!k) return Promise.resolve(false);
+    return importSavedKey(k)
+      .then(function (key) { return bootWithKey(key, false); })
+      .then(function () { return true; })
+      .catch(function () { forgetKey(); return false; });
+  }
+
+  function unlockWithPin(pin) {
+    return deriveFromPin(pin, b64bytes(ENV.salt), parseInt(ENV.iter, 10) || 200000)
+      .then(function (key) { return bootWithKey(key, $('lockRemember').checked); });
+  }
+
+  function start() {
+    document.documentElement.setAttribute('data-locked', '1');
+    $('stat').textContent = '잠김';
+    lockWait(true, '불러오는 중…');
+    loadingEnv.then(function (j) {
+      ENV = j;
+      return trySavedKey();
+    }).then(function (unlocked) {
+      if (unlocked) return;
+      lockWait(false);
+      lockError('');
+      try { $('pin').focus(); } catch (e) {}
+    }).catch(function (err) {
+      lockWait(false);
+      $('unlockBtn').disabled = true;
+      lockError('데이터를 불러오지 못했어요. 잠시 후 새로고침해 주세요.' + (err && err.message ? ' (' + err.message + ')' : ''));
+    });
+  }
+
+  $('lockForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (lockBusy || !ENV) return;
+    var pin = $('pin').value;
+    if (!pin) { lockError('비밀번호를 입력해 주세요.'); $('pin').focus(); return; }
+    lockError('');
+    lockWait(true);
+    unlockWithPin(pin).then(function () {
+      $('pin').value = '';
+      lockWait(false);
+    }).catch(function () {
+      lockWait(false);
+      lockError('비밀번호가 맞지 않아요.');
+      try { $('pin').select(); } catch (err) {}
+    });
+  });
+
+  $('lockBtn').addEventListener('click', function () {
+    forgetKey();
+    document.documentElement.setAttribute('data-locked', '1');
+    $('stat').textContent = '잠김';
+    list.innerHTML = '';
+    paneBody.innerHTML = '';
+    sheetBody.innerHTML = '';
+    location.reload();
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
