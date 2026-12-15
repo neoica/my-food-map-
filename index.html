@@ -1087,10 +1087,6 @@
       maxClusterRadius: function (z) { return z >= 15 ? 45 : 65; }
     });
     map.addLayer(cluster);
-    if (location.hash.indexOf('debug') > -1) {
-      window.__fm = { map: function () { return map; }, plan: labelPlan, upd: updateLabels,
-        labeled: function () { return labeled; }, dir: labelDir, clamp: clampLabels };
-    }
     map.on('zoomend moveend', scheduleLabels);
     cluster.on('animationend', scheduleLabels);
     map.setView(KOREA, 7);
