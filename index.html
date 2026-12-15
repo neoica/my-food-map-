@@ -23,7 +23,7 @@
   // resolve theme before first paint
   (function () {
     var t = null;
-    try { t = localStorage.getItem('foodmap.theme'); } catch (e) {}
+    try { t = localStorage.getItem('foodmap.theme.v1') || localStorage.getItem('foodmap.theme'); } catch (e) {}
     if (t !== 'light' && t !== 'dark') {
       t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
@@ -66,7 +66,7 @@
     --google:#282C35; --google-ink:#A8BEDF; --google-line:#363B47;
     --toast-bg:#33363C; --toast-ink:#F0EDE7;
     --label-bg:rgba(36,38,43,.94); --label-line:#32353C;
-    --cluster-bg:#3B4C45; --cluster-ink:#D6E7DE; --cluster-ring:rgba(255,255,255,.14);
+    --cluster-bg:#45564E; --cluster-ink:#DCEBE3; --cluster-ring:rgba(255,255,255,.2);
     --pin:#F0926F; --pin-vis:#9BA3AD; --pin-fav:#E58CA4;
     --shadow:0 14px 34px rgba(0,0,0,.5); --shadow-sm:0 2px 10px rgba(0,0,0,.35);
   }
