@@ -103,8 +103,12 @@
   .chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
   .linkish{border:0;background:transparent;color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px}
   @media (min-width:700px){
-    .filters{grid-template-columns:1.3fr 1fr 1.3fr 1fr auto;align-items:center}
+    .filters{grid-template-columns:1.15fr .95fr 1.1fr 1.15fr .8fr auto;align-items:center}
     .filter-foot{grid-column:auto;justify-content:flex-end;padding-top:0}
+  }
+  @media (min-width:700px) and (max-width:1040px){
+    .filters{grid-template-columns:1fr 1fr 1fr}
+    .filter-foot{grid-column:1/-1;justify-content:flex-end;padding-top:2px}
   }
 
   /* layout */
@@ -352,6 +356,8 @@
         <select id="fFolder" aria-label="폴더"><option value="">폴더 전체</option></select></label>
       <label class="field"><span class="sr" hidden>지역</span>
         <select id="fSido" aria-label="지역(시도)"><option value="">지역 전체</option></select></label>
+      <label class="field"><span class="sr" hidden>세부 지역</span>
+        <select id="fDist" aria-label="지역(구·시·군)"><option value="">구·시·군 전체</option></select></label>
       <label class="field"><span class="sr" hidden>업종</span>
         <select id="fCat" aria-label="업종"><option value="">업종 전체</option></select></label>
       <label class="field"><span class="sr" hidden>정렬</span>
@@ -437,7 +443,7 @@
 
   var S = {
     raw: [], items: [], uni: [], seen: [], view: [],
-    q: '', tab: 'all', folder: '', sido: '', cat: '', sort: 'saved', dedupe: false,
+    q: '', tab: 'all', folder: '', sido: '', district: '', cat: '', sort: 'saved', dedupe: false,
     shown: PAGE, cur: null, ready: false, mode: 'list'
   };
   var fav = loadMap(LSK.fav), vis = loadMap(LSK.vis);
@@ -475,7 +481,7 @@
     return {
       id: raw.id, name: raw.name || '(이름 없음)',
       addr: raw.addr || '', jibun: raw.jibun || '',
-      sido: raw.sido || '', gu: raw.gu || '', dong: raw.dong || '',
+      sido: raw.sido || '', gu: raw.gu || raw.district || '', dong: raw.dong || '',
       cat: raw.cat || '기타', folders: [raw.folder].concat(raw.also || []),
       lat: raw.lat, lon: raw.lon, url: raw.url || '', memo: raw.memo || '',
       closed: !!raw.closed, idx: 0
@@ -507,6 +513,66 @@
 
   function base() { return S.dedupe ? S.uni : S.items; }
 
+  var SIDO_ORDER = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+
+  /* 구·시·군 — 서울은 구, 그 외는 시·군 (원본 district 필드를 gu 로 저장) */
+  function distOf(r) { return (r && (r.gu || r.district || '')) || ''; }
+
+  function distOption(label, value) {
+    var o = document.createElement('option');
+    o.value = value; o.textContent = label;
+    return o;
+  }
+
+  function rebuildDistricts() {
+    var sel = $('fDist');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">' + (S.sido ? '세부 지역 전체' : '구·시·군 전체') + '</option>';
+
+    var counts = Object.create(null), i, r, d, key;
+    for (i = 0; i < S.raw.length; i++) {
+      r = S.raw[i];
+      d = distOf(r);
+      if (!d) continue;
+      if (S.sido) { if (r.sido !== S.sido) continue; key = d; }
+      else { if (!r.sido) continue; key = r.sido + '|' + d; }
+      counts[key] = (counts[key] || 0) + 1;
+    }
+
+    var items = Object.keys(counts).map(function (k) {
+      var bar = k.indexOf('|');
+      return {
+        key: k, count: counts[k],
+        sido: bar > -1 ? k.slice(0, bar) : S.sido,
+        label: bar > -1 ? k.slice(bar + 1) : k
+      };
+    });
+    var byCount = function (a, b) { return b.count - a.count || a.label.localeCompare(b.label, 'ko'); };
+
+    if (S.sido) {
+      items.sort(byCount);
+      items.forEach(function (e) { sel.appendChild(distOption(e.label + ' (' + nf(e.count) + ')', e.label)); });
+    } else {
+      var groups = Object.create(null);
+      items.forEach(function (e) { (groups[e.sido] = groups[e.sido] || []).push(e); });
+      Object.keys(groups).sort(function (a, b) {
+        var ia = SIDO_ORDER.indexOf(a), ib = SIDO_ORDER.indexOf(b);
+        if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+        return ia - ib || a.localeCompare(b, 'ko');
+      }).forEach(function (s) {
+        var g = document.createElement('optgroup');
+        g.label = s;
+        groups[s].sort(byCount).forEach(function (e) {
+          g.appendChild(distOption(e.label + ' (' + nf(e.count) + ')', s + '|' + e.label));
+        });
+        sel.appendChild(g);
+      });
+    }
+
+    sel.value = S.district || '';
+    if (sel.value !== (S.district || '')) { S.district = ''; sel.value = ''; }
+  }
+
   function compute() {
     var tokens = S.q.trim() ? S.q.trim().split(/\s+/).map(norm).filter(Boolean) : [];
     var out = [], arr = base(), i, it, ok, t, h;
@@ -516,6 +582,7 @@
       if (S.tab === 'vis' && !hasVis(it.id)) continue;
       if (S.folder && it.folders.indexOf(S.folder) < 0) continue;
       if (S.sido && it.sido !== S.sido) continue;
+      if (S.district && distOf(it) !== S.district) continue;
       if (S.cat && it.cat !== S.cat) continue;
       if (tokens.length) {
         h = it._h || (it._h = norm([it.name, it.addr, it.jibun, it.sido, it.gu, it.dong, it.cat, it.folders.join(' '), it.memo].join(' ')));
@@ -953,7 +1020,23 @@
   });
 
   $('fFolder').addEventListener('change', function () { S.folder = this.value; refresh(true); });
-  $('fSido').addEventListener('change', function () { S.sido = this.value; refresh(true); });
+  $('fSido').addEventListener('change', function () {
+    S.sido = this.value; S.district = '';
+    rebuildDistricts();
+    refresh(true);
+  });
+  $('fDist').addEventListener('change', function () {
+    var v = this.value || '';
+    if (v.indexOf('|') > -1) {
+      var p = v.split('|');
+      S.sido = p[0]; S.district = p[1];
+      $('fSido').value = p[0];
+      rebuildDistricts();
+    } else {
+      S.district = v;
+    }
+    refresh(true);
+  });
   $('fCat').addEventListener('change', function () { S.cat = this.value; refresh(true); });
   $('fSort').addEventListener('change', function () { S.sort = this.value; try { localStorage.setItem(LSK.sort, S.sort); } catch (e) {} refresh(); });
   $('dedupe').addEventListener('change', function () {
@@ -964,8 +1047,9 @@
 
   function resetFilters() {
     S.q = ''; $('q').value = ''; $('qClear').classList.remove('show');
-    S.folder = ''; S.sido = ''; S.cat = ''; S.sort = 'saved';
+    S.folder = ''; S.sido = ''; S.district = ''; S.cat = ''; S.sort = 'saved';
     $('fFolder').value = ''; $('fSido').value = ''; $('fCat').value = ''; $('fSort').value = 'saved';
+    rebuildDistricts();
     S.tab = 'all';
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', String(x.dataset.tab === 'all')); });
     refresh(true);
@@ -1052,7 +1136,7 @@
     folders.forEach(function (f) {
       var o = document.createElement('option'); o.value = f; o.textContent = f + ' (' + nf(fCount[f]) + ')'; fSel.appendChild(o);
     });
-    var sidoOrder = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+    var sidoOrder = SIDO_ORDER;
     sidos.sort(function (a, b) {
       var ia = sidoOrder.indexOf(a), ib = sidoOrder.indexOf(b);
       if (ia < 0) ia = 99; if (ib < 0) ib = 99;
@@ -1072,11 +1156,11 @@
       var o = document.createElement('option'); o.value = c; o.textContent = c + ' (' + nf(cCount[c]) + ')'; cSel.appendChild(o);
     });
 
-    $('stat').textContent = nf(S.raw.length) + '곳 · 폴더 ' + folders.length + '개';
-    $('sTotal').textContent = nf(S.raw.length);
+    $('stat').textContent = nf(S.raw.length) + '곳 · 폴더 ' + folders.length + '개';    $('sTotal').textContent = nf(S.raw.length);
     $('sFolders').textContent = folders.length;
     $('dedupeN').textContent = nf(S.uni.length);
     $('builtAt').textContent = S.meta && S.meta.generatedAt ? ' (' + new Date(S.meta.generatedAt).toLocaleDateString('ko-KR') + ' 수집)' : '';
+    rebuildDistricts();
   }
 
   function restorePrefs() {
