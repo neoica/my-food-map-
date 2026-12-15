@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v4';
+const VERSION = 'foodmap-v5';
 const SHELL = [
   './',
   './index.html',
