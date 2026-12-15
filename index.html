@@ -1016,6 +1016,7 @@
     }
     for (i = 0; i < plan.list.length; i++) attachLabel(plan.list[i]);
     clampLabels();
+    nudgeClamp();
   }
 
   /* 폭이 남지 않아 지도 밖으로 삐져나간 이름표는 안쪽으로 밀어 넣는다 (화면 가장자리 대비) */
@@ -1037,6 +1038,13 @@
       e = items[i][0];
       e.style.marginLeft = ((parseFloat(e.style.marginLeft) || 0) + items[i][1]) + 'px';
     }
+  }
+
+  /* 애니메이션·마커 재추가 직후엔 이름표 위치가 늦게 잡히므로 몇 번 더 맞춰 준다 */
+  var clampTimers = [];
+  function nudgeClamp() {
+    for (var i = 0; i < clampTimers.length; i++) clearTimeout(clampTimers[i]);
+    clampTimers = [70, 220, 480].map(function (ms) { return setTimeout(clampLabels, ms); });
   }
 
   function dropAllLabels() {
@@ -1076,6 +1084,10 @@
       maxClusterRadius: function (z) { return z >= 15 ? 45 : 65; }
     });
     map.addLayer(cluster);
+    if (location.hash.indexOf('debug') > -1) {
+      window.__fm = { map: function () { return map; }, plan: labelPlan, upd: updateLabels,
+        labeled: function () { return labeled; }, dir: labelDir, clamp: clampLabels };
+    }
     map.on('zoomend moveend', scheduleLabels);
     cluster.on('animationend', scheduleLabels);
     map.setView(KOREA, 7);
