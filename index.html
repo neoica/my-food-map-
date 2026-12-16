@@ -1227,13 +1227,26 @@
       map.morph(llOf([minLat, minLng]), 16);
       return;
     }
+    /* 울릉도·독도나 좌표가 튄 몇 곳이 화면을 동쪽으로 잡아당기지 않도록
+       가장자리 2%를 뺀 범위로 화면을 맞춘다(핀은 모두 그대로 그린다). */
+    var fitLatLng = [minLat, maxLat, minLng, maxLng];
+    if (core.length >= 50) {
+      var asc2 = function (a, b) { return a - b; };
+      var la = core.map(function (p) { return p[0]; }).sort(asc2);
+      var lo = core.map(function (p) { return p[1]; }).sort(asc2);
+      var qt = function (arr, f) {
+        var k = (arr.length - 1) * f, a = Math.floor(k), b = Math.min(a + 1, arr.length - 1);
+        return arr[a] + (arr[b] - arr[a]) * (k - a);
+      };
+      fitLatLng = [qt(la, 0.02), qt(la, 0.98), qt(lo, 0.02), qt(lo, 0.98)];
+    }
     /* fitBounds는 지도 내부 크기를 다르게 보는 경우가 있어(너무 넓게 잡힘)
        지금 화면 크기로 배율을 직접 계산해 morph한다. 네이버 배율은 타일 배율보다
        한 단계 무디게 보여 -0.25 보정 후 반올림한다. */
-    var z = Math.round(zoomFor(minLat, maxLat, minLng, maxLng, W, H) - 0.25);
+    var z = Math.round(zoomFor(fitLatLng[0], fitLatLng[1], fitLatLng[2], fitLatLng[3], W, H) - 0.25);
     z = Math.max(5, Math.min(16, z));
     lastFit = { pts: pts, z: z, checked: false };
-    map.morph(llOf([(minLat + maxLat) / 2, (minLng + maxLng) / 2]), z);
+    map.morph(llOf([(fitLatLng[0] + fitLatLng[1]) / 2, (fitLatLng[2] + fitLatLng[3]) / 2]), z);
   }
 
   /* 위경도 범위를 화면에 담는 타일 배율 (256px 타일 · 웹 메르카토르) */
