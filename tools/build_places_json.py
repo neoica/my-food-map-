@@ -67,6 +67,16 @@ def main() -> int:
         }
         if memo:
             rec["memo"] = memo
+        # 콜키지·가족 외식 필드(일일 수집이 채우는 값)는 있을 때만 그대로 넘긴다.
+        # 이게 빠지면 암호화 데이터에 값이 실리지 않아 앱의 자동 인식이 동작하지 않는다.
+        for k in ("corkage", "corkageFee"):
+            v = p.get(k)
+            if isinstance(v, str) and v.strip():
+                rec[k] = v.strip()
+        for k in ("kids", "parking", "room"):
+            v = p.get(k)
+            if isinstance(v, bool):
+                rec[k] = v
         if p.get("available") is False:
             rec["closed"] = True
             closed += 1

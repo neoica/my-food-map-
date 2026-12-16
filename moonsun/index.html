@@ -260,6 +260,13 @@
   .chip.attr.room{background:var(--lav-soft);color:var(--lav-ink)}
   .chip.attr.cork-free{background:var(--butter-soft);color:var(--butter-ink)}
   .chip.attr.cork-paid{background:var(--rose-soft);color:var(--rose-ink)}
+  /* 🍷 콜키지 미확인 — 확인된 뱃지와 섞이지 않게 회색 점선 */
+  .chip.attr.cork-unknown{background:var(--bg2);color:var(--muted);border:1px dashed var(--line)}
+  .cork-state{font-weight:700}
+  .cork-state.free{color:var(--butter-ink)}
+  .cork-state.paid{color:var(--rose-ink)}
+  .cork-state.unknown{color:var(--muted2)}
+  .cork-note{font-size:11.5px;color:var(--muted2)}
   .d-rows{padding:14px 16px 0;display:grid;gap:9px}
   .d-row{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:13px;align-items:start}
   .d-row .k{color:var(--muted2);font-size:11.5px;padding-top:2px}
@@ -754,7 +761,7 @@
       <div class="qfilters" role="group" aria-label="빠른 필터">
         <button type="button" class="qf qf-free" id="qfFree" data-qf="corkFree" aria-pressed="false">🥂 콜키지 프리만</button>
         <button type="button" class="qf qf-paid" id="qfPaid" data-qf="corkPaid" aria-pressed="false">🍷 콜키지 가능</button>
-        <button type="button" class="qf" id="qfKids" data-qf="kids" aria-pressed="false">👶 아이랑 OK</button>
+        <button type="button" class="qf" id="qfKids" data-qf="kids" aria-pressed="false">🪑 아기의자 있음</button>
         <button type="button" class="qf" id="qfParking" data-qf="parking" aria-pressed="false">🚗 주차</button>
         <button type="button" class="qf" id="qfRoom" data-qf="room" aria-pressed="false">🚪 룸</button>
       </div>
@@ -967,16 +974,32 @@
     var memo = norm([it.memo, it.cat].join(' '));
     var name = norm(it.name || '');
     var freeK = /콜키지프리|콜키지무료|프리콜키지|corkagefree/;
-    var corkAuto = (freeK.test(name) || freeK.test(memo)) ? 'free'
-      : ((/콜키지|corkage/.test(name) || /콜키지|corkage/.test(memo)) ? 'paid' : null);
-    var cork = it.corkage === 'no' ? null
-      : ((it.corkage === 'free' || it.corkage === 'paid') ? it.corkage : corkAuto);
+    var mentionK = /콜키지|corkage/;
     var u = userTags[it.id] || {};
     var hasUC = Object.prototype.hasOwnProperty.call(u, 'corkage');
-    if (hasUC) cork = u.corkage === 'no' ? null : u.corkage;
     var fee = Object.prototype.hasOwnProperty.call(u, 'fee') ? String(u.fee || '') : String(it.corkageFee || '');
-    if (!cork && fee && !(hasUC && u.corkage === 'no')) cork = /무료|프리|free|0/.test(norm(fee)) ? 'free' : 'paid';
-    var kids = it.kids === true || /아기의자|유아의자|키즈/.test(memo) || /키즈카페|아기의자|유아의자|하이체어/.test(name);
+    var nfee = norm(fee);
+    var feeFree = !!nfee && /무료|프리|free|^0/.test(nfee);
+    /* 콜키지: 'free' = 프리(무료)로 확인 · 'paid' = 유료/가능(가격은 fee) · 'no' = 데이터상 불가 · null = 미확인
+       확인되지 않은 곳은 '프리'로 보이지 않게 null 로 두고, 상세에서 '미확인'이라고 분명히 적는다. */
+    var cork = null;
+    if (hasUC) {
+      cork = (u.corkage === 'free' || u.corkage === 'paid') ? u.corkage : null;   // 'no' = 이 기기에서 표시 해제
+      if (cork === 'paid' && feeFree) cork = 'free';
+    } else if (it.corkage === 'free' || it.corkage === 'paid' || it.corkage === 'no') {
+      cork = it.corkage;
+      if (cork === 'paid' && feeFree) cork = 'free';
+    } else if (freeK.test(name) || freeK.test(memo)) {
+      cork = 'free';
+    } else if (nfee) {
+      cork = feeFree ? 'free' : 'paid';            // 비용만 적혀 있으면 그걸로 판단
+    } else if (mentionK.test(name) || mentionK.test(memo)) {
+      cork = 'paid';                               // '콜키지'라는 말만 있으면 '가능(가격 미확인)'
+    }
+    /* 🪑 아기의자: '아기의자·유아의자·아기 의자·유아 의자·베이비체어'가 실제로 적힌 곳만.
+       '키즈·키즈카페' 같은 느슨한 말은 보지 않는다(norm 이 띄어쓰기를 지워 '아기 의자'도 잡힌다). */
+    var chairK = /아기의자|유아의자|베이비체어/;
+    var kids = it.kids === true || chairK.test(memo) || chairK.test(name);
     var parking = it.parking === true || /주차/.test(memo) || /주차장|주차가능|주차완비|전용주차|발렛/.test(name);
     var room = it.room === true || /룸|별실/.test(memo) || /단체룸|프라이빗룸|개인룸|개별룸|모임룸|세미나룸|룸있|룸보유|룸완비|별실/.test(name);
     if (Object.prototype.hasOwnProperty.call(u, 'kids')) kids = !!u.kids;
@@ -988,12 +1011,22 @@
   }
   function attrList(it) {
     var a = attrs(it), out = [];
-    if (a.kids) out.push({ t: '👶 아이OK', c: 'kids' });
+    if (a.kids) out.push({ t: '🪑 아기의자', c: 'kids' });
     if (a.parking) out.push({ t: '🚗 주차', c: 'parking' });
     if (a.room) out.push({ t: '🚪 룸', c: 'room' });
     if (a.corkage === 'free') out.push({ t: '🥂 콜키지 프리', c: 'cork-free' });
-    else if (a.corkage === 'paid') out.push({ t: '🍷 콜키지' + (a.fee ? ' ' + a.fee : ''), c: 'cork-paid' });
+    else if (a.corkage === 'paid') out.push({ t: '🍷 콜키지 ' + (a.fee ? a.fee : '가능 · 가격 미확인'), c: 'cork-paid' });
     return out;
+  }
+  /* 상세의 콜키지 상태 줄 — 확인된 것만 단정하고, 아니면 '미확인'이라고 분명히 적는다 */
+  function corkStatusHtml(a) {
+    if (a.corkage === 'free') return '<span class="cork-state free">🥂 프리 (무료)</span>';
+    if (a.corkage === 'paid') {
+      return a.fee ? '<span class="cork-state paid">🍷 유료 · ' + esc(a.fee) + '</span>'
+        : '<span class="cork-state paid">🍷 가능 · 가격 미확인</span>';
+    }
+    if (a.corkage === 'no') return '<span class="cork-state unknown">🚫 콜키지 불가</span>';
+    return '<span class="cork-state unknown">🍷 콜키지 미확인</span> <span class="cork-note">아직 확인되지 않았어요</span>';
   }
   function clearTag(id) {
     var u = userTags[id];
@@ -1168,7 +1201,7 @@
       if (S.cat && it.cat !== S.cat) continue;
       var at = attrs(it);
       if (S.corkFree && at.corkage !== 'free') continue;
-      if (S.corkPaid && !at.corkage) continue;
+      if (S.corkPaid && at.corkage !== 'free' && at.corkage !== 'paid') continue;   // 불가·미확인은 뺀다
       if (S.kids && !at.kids) continue;
       if (S.parking && !at.parking) continue;
       if (S.room && !at.room) continue;
@@ -1319,20 +1352,22 @@
   }
 
   function detailHTML(it) {
+    var ta = attrs(it);
     var chips = it.folders.map(function (f, i) {
       return '<span class="chip' + (i ? ' plain' : '') + '">' + esc(f) + '</span>';
     }).join('') + attrList(it).map(function (b) {
       return '<span class="chip attr ' + b.c + '">' + esc(b.t) + '</span>';
-    }).join('');
+    }).join('') + (ta.corkage ? '' :
+      '<span class="chip attr cork-unknown" title="아직 콜키지 정보가 없어요">🍷 콜키지 미확인</span>');
     var rows = '';
     if (it.addr) rows += rowHtml('주소', esc(it.addr));
     else rows += rowHtml('주소', '<span class="small">' + (it.custom ? '⭐ 지도에서 직접 찍은 위치 (좌표 기준)' : '주소 정보 없음 (좌표만 있음)') + '</span>');
     if (it.jibun && it.jibun !== it.addr) rows += rowHtml('지번', '<span class="small">' + esc(it.jibun) + '</span>');
     rows += rowHtml('지역', esc(regionText(it)));
     rows += rowHtml('동네·역', esc(it.cat));
+    rows += rowHtml('콜키지', corkStatusHtml(ta));
     if (it.memo) rows += rowHtml('메모', '<span style="color:var(--accent-deep);font-weight:600">' + esc(it.memo) + '</span>');
 
-    var ta = attrs(it);
     function ut(key, on, cls, label) {
       return '<button type="button" class="ut' + (cls ? ' ' + cls : '') + '" data-act="utag" data-k="' + key + '"' +
         ' aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>';
@@ -1340,7 +1375,7 @@
     var tagbox = '<div class="d-tagbox">' +
       '<div class="tt">🍷 콜키지 · 가족 외식 <small>누른 태그는 이 기기에 저장돼요</small></div>' +
       '<div class="d-usertags">' +
-        ut('kids', ta.kids, '', '👶 아이OK') +
+        ut('kids', ta.kids, '', '🪑 아기의자') +
         ut('parking', ta.parking, '', '🚗 주차') +
         ut('room', ta.room, '', '🚪 룸') +
         ut('cork-paid', ta.corkage === 'paid', 'ut-paid', '🍷 콜키지 가능') +
@@ -1772,7 +1807,7 @@
       + (side === 'left' ? ' left' : '') + (S.cur && S.cur.id === it.id ? ' sel' : '');
     var label = withLabel ? '<span class="lbl">' + (function () {
       var a = attrs(it);
-      var m = (a.corkage === 'free' ? '🥂' : (a.corkage === 'paid' ? '🍷' : '')) + (a.kids ? '👶' : '') + (a.parking ? '🚗' : '') + (a.room ? '🚪' : '');
+      var m = (a.corkage === 'free' ? '🥂' : (a.corkage === 'paid' ? '🍷' : '')) + (a.kids ? '🪑' : '') + (a.parking ? '🚗' : '') + (a.room ? '🚪' : '');
       return m ? '<span class="lm">' + m + '</span>' : '';
     })() + (it.custom ? '⭐ ' : '') + esc(it.name) + '</span>' : '';
     return '<span class="' + cls + '"><span class="pin"></span>' + label + '</span>';
