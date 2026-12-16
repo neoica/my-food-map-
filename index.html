@@ -315,7 +315,7 @@
   /* map view */
   section.mapmode #listView{display:none}
   .map-shell{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;isolation:isolate;
-    background:var(--bg2);height:min(74vh,720px);min-height:430px;box-shadow:var(--shadow)}
+    background:var(--bg2);height:min(64vh,660px);min-height:400px;box-shadow:var(--shadow)}
   /* 네이버 지도 SDK가 #map 인라인 스타일(position:relative)을 덮어써도
      .map-shell 안을 꽉 채우도록 !important로 고정 (높이가 0이 되면 지도가 안 보임) */
   #map{position:absolute!important;inset:0!important;z-index:0;background:var(--bg2);overflow:hidden}
@@ -1073,9 +1073,13 @@
     }
     for (i = 0; i < groups.length; i++) {
       g = groups[i];
-      g.ll = llOf([g.sLat / g.items.length, g.sLng / g.items.length]);
-      g.side = ((g.cx + 0.5) / cols) > 0.62 ? 'left' : 'right';
+      var cLat = g.sLat / g.items.length, cLng = g.sLng / g.items.length;
+      g.ll = llOf([cLat, cLng]);
+      g.px = (cLng - lng0) / dLng * w;
+      g.py = (lat1 - cLat) / dLat * h;
+      g.side = g.px > w * 0.62 ? 'left' : 'right';
     }
+    VIEW.w = w; VIEW.h = h;
     return groups;
   }
 
@@ -1106,6 +1110,35 @@
     renderTick = window.requestAnimationFrame(function () { renderTick = null; renderMarkers(); });
   }
 
+  /* 이름표 자리 잡기 — 다른 이름표나 핀을 가리지 않는 쪽에만 붙는다 */
+  function labelFits(g, placed, pts) {
+    var name = String(g.items[0].name || '');
+    var w = Math.min(136, 18 + name.length * 7);
+    var h = 24, pad = 7;
+    var order = g.side === 'left' ? ['left', 'right'] : ['right', 'left'];
+    for (var t = 0; t < order.length; t++) {
+      var dir = order[t];
+      var x = dir === 'right' ? g.px + 15 : g.px - 15 - w;
+      var y = g.py - h / 2;
+      if (x < 2 || x + w > (VIEW.w - 2)) continue;
+      var bad = false, i, r;
+      for (i = 0; i < placed.length; i++) {
+        r = placed[i];
+        if (x < r.x + r.w + 3 && x + w + 3 > r.x && y < r.y + r.h + 3 && y + h + 3 > r.y) { bad = true; break; }
+      }
+      if (bad) continue;
+      for (i = 0; i < pts.length; i++) {
+        r = pts[i];
+        if (r.x === g.px && r.y === g.py) continue;
+        if (r.x > x - pad && r.x < x + w + pad && r.y > y - pad && r.y < y + h + pad) { bad = true; break; }
+      }
+      if (bad) continue;
+      placed.push({ x: x, y: y, w: w, h: h });
+      return dir;
+    }
+    return null;
+  }
+
   function renderMarkers() {
     if (!map || !naverLoaded()) return;
     clearMarkers();
@@ -1114,11 +1147,15 @@
     var singles = [], clusters = [], shown = Object.create(null), i;
     for (i = 0; i < groups.length; i++) (groups[i].items.length === 1 ? singles : clusters).push(groups[i]);
     var labelsOn = zoom >= LABEL_ZOOM && singles.length <= LABEL_MAX;
+    var pts = [], placed = [];
+    for (i = 0; i < singles.length; i++) pts.push({ x: singles[i].px, y: singles[i].py });
     for (i = 0; i < clusters.length; i++) addCluster(clusters[i]);
     for (i = 0; i < singles.length; i++) {
       var it = singles[i].items[0];
       shown[it.id] = 1;
-      addPin(it, singles[i].ll, singles[i].side, labelsOn && !!String(it.name || '').trim());
+      var side = null;
+      if (labelsOn && String(it.name || '').trim()) side = labelFits(singles[i], placed, pts);
+      addPin(it, singles[i].ll, side || singles[i].side, !!side);
     }
     /* 지금 고른 장소가 클러스터에 묻혀 있으면 강조 핀을 따로 한 장 더 올린다 */
     if (S.cur && !shown[S.cur.id] && VIEW && inFilter(S.cur.id)) {
