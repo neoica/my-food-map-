@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v6';
+const VERSION = 'foodmap-v7';
 const SHELL = [
   './',
   './index.html',
@@ -47,6 +47,23 @@ function networkFirst(req, cacheKey) {
     .catch(() => caches.match(cacheKey, { ignoreSearch: true }));
 }
 
+/* 장소 데이터(2.9MB)는 캐시부터 보여 주고 뒤에서 새 파일로 갱신한다.
+   느린 회선에서 매번 3MB를 기다리느라 잠금 화면이 멈춰 보이던 문제 방지. */
+function cacheFirst(req, cacheKey) {
+  return caches.match(cacheKey, { ignoreSearch: true }).then((hit) => {
+    const net = fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(cacheKey, copy));
+        }
+        return res;
+      })
+      .catch(() => null);
+    return hit || net;
+  });
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -58,7 +75,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.pathname.endsWith('/places.enc.json') || url.pathname.endsWith('places.enc.json')) {
-    e.respondWith(networkFirst(req, './places.enc.json'));
+    e.respondWith(cacheFirst(req, './places.enc.json'));
     return;
   }
   e.respondWith(
