@@ -406,7 +406,7 @@
     box-shadow:0 2px 8px rgba(32,48,40,.18),0 0 0 1px rgba(255,255,255,.55);
     cursor:pointer;user-select:none;-webkit-user-select:none}
   .mk.left .lbl{left:auto;right:22px}
-  .mk .lbl .lm{font-style:normal;margin-left:4px;font-size:11px;letter-spacing:-.4px}
+  .mk .lbl .lm{font-style:normal;margin-right:4px;font-size:11px;letter-spacing:-.4px}
   :root[data-theme="dark"] .mk .lbl{box-shadow:0 2px 9px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.07)}
 
   /* 🔢 클러스터 배지 — 지도 위 글자에 묻히지 않는 파스텔 배지 */
@@ -1768,11 +1768,11 @@
     var kind = pinKind(it);
     var cls = 'mk' + (kind ? ' ' + kind : '') + (it.custom ? ' custom' : '') + (it.closed ? ' closed' : '')
       + (side === 'left' ? ' left' : '') + (S.cur && S.cur.id === it.id ? ' sel' : '');
-    var label = withLabel ? '<span class="lbl">' + (it.custom ? '⭐ ' : '') + esc(it.name) + (function () {
+    var label = withLabel ? '<span class="lbl">' + (function () {
       var a = attrs(it);
       var m = (a.corkage === 'free' ? '🥂' : (a.corkage === 'paid' ? '🍷' : '')) + (a.kids ? '👶' : '') + (a.parking ? '🚗' : '') + (a.room ? '🚪' : '');
       return m ? '<span class="lm">' + m + '</span>' : '';
-    })() + '</span>' : '';
+    })() + (it.custom ? '⭐ ' : '') + esc(it.name) + '</span>' : '';
     return '<span class="' + cls + '"><span class="pin"></span>' + label + '</span>';
   }
 
