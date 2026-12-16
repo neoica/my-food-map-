@@ -316,7 +316,9 @@
   section.mapmode #listView{display:none}
   .map-shell{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;isolation:isolate;
     background:var(--bg2);height:min(74vh,720px);min-height:430px;box-shadow:var(--shadow)}
-  #map{position:absolute;inset:0;z-index:0;background:var(--bg2)}
+  /* 네이버 지도 SDK가 #map 인라인 스타일(position:relative)을 덮어써도
+     .map-shell 안을 꽉 채우도록 !important로 고정 (높이가 0이 되면 지도가 안 보임) */
+  #map{position:absolute!important;inset:0!important;z-index:0;background:var(--bg2);overflow:hidden}
   /* 🌙 다크 모드 — 지도 타일만 어둡게 눌러 주고 마커·이름표는 밝게 유지 */
   #map.map-dark .naver-map-tile img{filter:invert(1) hue-rotate(180deg) brightness(.86) contrast(.92) saturate(.32)}
   @media (max-width:899px){ .map-shell{height:calc(100svh - 250px);min-height:380px} }
