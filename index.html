@@ -127,6 +127,7 @@
   .icon-btn:hover{background:var(--bg2);color:var(--text);border-color:#D8E3DB}
   .icon-btn svg{width:18px;height:18px;display:block}
   #installBtn{display:none;width:auto;padding:0 12px;font-size:12.5px;font-weight:700;color:var(--accent-deep);border-color:var(--naver-line);background:var(--naver)}
+  .icon-btn.switch-link{width:auto;padding:0 10px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;color:var(--accent-deep);border-color:var(--naver-line);background:var(--naver)}
 
   /* search + controls */
   .searchbar{padding:10px 0 0}
@@ -163,6 +164,16 @@
   .chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
   .chk input{accent-color:var(--accent-deep);width:15px;height:15px;margin:0}
   .linkish{border:0;background:transparent;color:var(--accent-deep);font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 2px}
+  /* 🥂 콜키지 · 가족 외식 빠른 필터 칩 */
+  .qfilters{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+  .qf{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 11px;
+    font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.35;box-shadow:var(--shadow-sm);
+    transition:background .12s,color .12s,border-color .12s}
+  .qf:hover{background:var(--mint-soft);color:var(--accent-deep)}
+  .qf:active{transform:scale(.97)}
+  .qf[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+  .qf.qf-free[aria-pressed="true"]{background:var(--butter-soft);border-color:var(--butter-ink);color:var(--butter-ink)}
+  .qf.qf-paid[aria-pressed="true"]{background:var(--lav-soft);border-color:var(--lav-ink);color:var(--lav-ink)}
   @media (min-width:700px){
     .filters{grid-template-columns:1.15fr .95fr 1.1fr 1.15fr .8fr auto;align-items:center}
     .filter-foot{grid-column:auto;justify-content:flex-end;padding-top:0}
@@ -193,6 +204,12 @@
   .dot{color:var(--muted2);opacity:.7}
   .tag{background:var(--mint-soft);border-radius:999px;padding:1px 8px;font-size:11px;color:var(--accent-deep);white-space:nowrap}
   .tag.memo{background:var(--butter-soft);color:var(--butter-ink);font-weight:700}
+  .tag.attr{font-weight:700}
+  .tag.attr.kids{background:var(--peach-soft);color:#B4653F}
+  .tag.attr.parking{background:var(--sky-soft);color:var(--sky-ink)}
+  .tag.attr.room{background:var(--lav-soft);color:var(--lav-ink)}
+  .tag.attr.cork-free{background:var(--butter-soft);color:var(--butter-ink)}
+  .tag.attr.cork-paid{background:var(--rose-soft);color:var(--rose-ink)}
   .row-addr{margin-top:2px;font-size:12px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap;flex:none}
   .badge.closed{background:var(--rose-soft);color:var(--rose-ink)}
@@ -238,6 +255,11 @@
   .d-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
   .chip{font-size:11.5px;font-weight:700;background:var(--accent-soft);color:var(--accent-deep);border-radius:999px;padding:3px 10px}
   .chip.plain{background:var(--bg2);color:var(--muted)}
+  .chip.attr.kids{background:var(--peach-soft);color:#B4653F}
+  .chip.attr.parking{background:var(--sky-soft);color:var(--sky-ink)}
+  .chip.attr.room{background:var(--lav-soft);color:var(--lav-ink)}
+  .chip.attr.cork-free{background:var(--butter-soft);color:var(--butter-ink)}
+  .chip.attr.cork-paid{background:var(--rose-soft);color:var(--rose-ink)}
   .d-rows{padding:14px 16px 0;display:grid;gap:9px}
   .d-row{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:13px;align-items:start}
   .d-row .k{color:var(--muted2);font-size:11.5px;padding-top:2px}
@@ -254,6 +276,23 @@
     border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700;color:var(--muted)}
   .tg.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
   .tg.fav.on{background:var(--rose-soft);border-color:var(--rose);color:var(--rose-ink)}
+  /* 🍷 콜키지 · 가족 외식 태그 토글 + 비용 입력 (이 기기 저장) */
+  .d-tagbox{margin:14px 16px 0;padding:12px;border:1px solid var(--line);background:var(--bg2);border-radius:14px}
+  .d-tagbox .tt{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:8px}
+  .d-tagbox .tt small{font-weight:400;font-size:10.5px;color:var(--muted2)}
+  .d-usertags{display:flex;flex-wrap:wrap;gap:6px}
+  .ut{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 11px;
+    font-size:12px;font-weight:700;cursor:pointer;line-height:1.25;transition:background .12s,color .12s,border-color .12s}
+  .ut:hover{background:var(--mint-soft);color:var(--accent-deep)}
+  .ut:active{transform:scale(.97)}
+  .ut[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+  .ut.ut-free[aria-pressed="true"]{background:var(--butter-soft);border-color:var(--butter-ink);color:var(--butter-ink)}
+  .ut.ut-paid[aria-pressed="true"]{background:var(--lav-soft);border-color:var(--lav-ink);color:var(--lav-ink)}
+  .d-fee{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .d-fee span{font-size:11.5px;font-weight:700;color:var(--muted);flex:none}
+  .d-fee input{flex:1;min-width:0;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+    font-size:12.5px;font-weight:700;color:var(--text);outline:none}
+  .d-fee input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   .d-foot{display:flex;align-items:center;gap:8px;padding:12px 16px 18px}
   .copy{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer;color:var(--muted)}
 
@@ -367,6 +406,7 @@
     box-shadow:0 2px 8px rgba(32,48,40,.18),0 0 0 1px rgba(255,255,255,.55);
     cursor:pointer;user-select:none;-webkit-user-select:none}
   .mk.left .lbl{left:auto;right:22px}
+  .mk .lbl .lm{font-style:normal;margin-left:4px;font-size:11px;letter-spacing:-.4px}
   :root[data-theme="dark"] .mk .lbl{box-shadow:0 2px 9px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.07)}
 
   /* 🔢 클러스터 배지 — 지도 위 글자에 묻히지 않는 파스텔 배지 */
@@ -482,6 +522,7 @@
   :root[data-theme="dark"] .dir-plist{border-color:#343C43}
   :root[data-theme="dark"] .dir-sum{background:#22302A}
   :root[data-theme="dark"] .mk .lbl{color:#F2F6F3}
+  :root[data-theme="dark"] .tag.attr.kids,:root[data-theme="dark"] .chip.attr.kids{color:#E9AE93}
 
   /* ---------- ⛶ 지도를 화면 가득 크게 보기 ----------
      헤더·검색·탭·필터를 감추고 지도가 100dvh × 100vw 를 채운다.
@@ -660,6 +701,7 @@
       </span>
     </div>
     <div class="top-actions">
+      <a id="switchMap" class="icon-btn switch-link" href="./moonsun/" title="문썬 맛집지도로 전환" aria-label="문썬 맛집지도로 전환">문썬 지도 →</a>
       <button id="installBtn" class="icon-btn" type="button" title="홈 화면에 추가">설치</button>
       <button id="lockBtn" class="icon-btn" type="button" title="잠금" aria-label="잠금">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>
@@ -708,6 +750,13 @@
       <div class="filter-foot">
         <label class="chk"><input type="checkbox" id="dedupe"> 중복 장소 묶기 <span id="dedupeN" class="tag"></span></label>
         <button class="linkish" id="resetBtn" type="button">필터 초기화</button>
+      </div>
+      <div class="qfilters" role="group" aria-label="빠른 필터">
+        <button type="button" class="qf qf-free" id="qfFree" data-qf="corkFree" aria-pressed="false">🥂 콜키지 프리만</button>
+        <button type="button" class="qf qf-paid" id="qfPaid" data-qf="corkPaid" aria-pressed="false">🍷 콜키지 가능</button>
+        <button type="button" class="qf" id="qfKids" data-qf="kids" aria-pressed="false">👶 아이랑 OK</button>
+        <button type="button" class="qf" id="qfParking" data-qf="parking" aria-pressed="false">🚗 주차</button>
+        <button type="button" class="qf" id="qfRoom" data-qf="room" aria-pressed="false">🚪 룸</button>
       </div>
   </div>
 </div>
@@ -843,16 +892,19 @@
 (function () {
   'use strict';
 
-  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1' };
+  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var PAGE = 40;
 
   var S = {
     raw: [], items: [], uni: [], seen: [], view: [],
     q: '', tab: 'all', folder: '', sido: '', district: '', cat: '', sort: 'saved', dedupe: false,
+    corkFree: false, corkPaid: false, kids: false, parking: false, room: false,
     shown: PAGE, cur: null, ready: false, mode: 'list'
   };
   var fav = loadMap(LSK.fav), vis = loadMap(LSK.vis);
+  var userTags = loadMap(LSK.tags);   // { [id]: { kids, parking, room, corkage: 'free'|'paid'|'no', fee } } — 이 기기에만
+  var tagVer = 0;                     // 태그가 바뀌면 올려 캐시를 새로 만든다
   var customPlaces = loadCustomPlaces();
   var dataRaw = [];
 
@@ -905,6 +957,74 @@
   function hasFav(id) { return Object.prototype.hasOwnProperty.call(fav, id); }
   function hasVis(id) { return Object.prototype.hasOwnProperty.call(vis, id); }
 
+  /* ---------- 🍷 콜키지 · 가족 외식 태그 (데이터 필드 + 메모/이름/업종 키워드 자동 인식 + 내가 누른 태그) ----------
+     우선순위: 내가 직접 누른 태그 > 데이터 필드(corkage·kids·parking·room·corkageFee) > 메모·업종·이름 키워드.
+     이름은 '키즈나·유키즈시·주주차림·라거룸' 같은 부분 일치 오인식이 있어 명확한 표현만 본다. */
+  function attrs(it) {
+    if (it._at && it._at.v === tagVer) return it._at.a;
+    var memo = norm([it.memo, it.cat].join(' '));
+    var name = norm(it.name || '');
+    var freeK = /콜키지프리|콜키지무료|프리콜키지|corkagefree/;
+    var corkAuto = (freeK.test(name) || freeK.test(memo)) ? 'free'
+      : ((/콜키지|corkage/.test(name) || /콜키지|corkage/.test(memo)) ? 'paid' : null);
+    var cork = it.corkage === 'no' ? null
+      : ((it.corkage === 'free' || it.corkage === 'paid') ? it.corkage : corkAuto);
+    var u = userTags[it.id] || {};
+    var hasUC = Object.prototype.hasOwnProperty.call(u, 'corkage');
+    if (hasUC) cork = u.corkage === 'no' ? null : u.corkage;
+    var fee = Object.prototype.hasOwnProperty.call(u, 'fee') ? String(u.fee || '') : String(it.corkageFee || '');
+    if (!cork && fee && !(hasUC && u.corkage === 'no')) cork = /무료|프리|free|0/.test(norm(fee)) ? 'free' : 'paid';
+    var kids = it.kids === true || /아기의자|유아의자|키즈/.test(memo) || /키즈카페|아기의자|유아의자|하이체어/.test(name);
+    var parking = it.parking === true || /주차/.test(memo) || /주차장|주차가능|주차완비|전용주차|발렛/.test(name);
+    var room = it.room === true || /룸|별실/.test(memo) || /단체룸|프라이빗룸|개인룸|개별룸|모임룸|세미나룸|룸있|룸보유|룸완비|별실/.test(name);
+    if (Object.prototype.hasOwnProperty.call(u, 'kids')) kids = !!u.kids;
+    if (Object.prototype.hasOwnProperty.call(u, 'parking')) parking = !!u.parking;
+    if (Object.prototype.hasOwnProperty.call(u, 'room')) room = !!u.room;
+    var a = { kids: kids, parking: parking, room: room, corkage: cork, fee: fee };
+    it._at = { v: tagVer, a: a };
+    return a;
+  }
+  function attrList(it) {
+    var a = attrs(it), out = [];
+    if (a.kids) out.push({ t: '👶 아이OK', c: 'kids' });
+    if (a.parking) out.push({ t: '🚗 주차', c: 'parking' });
+    if (a.room) out.push({ t: '🚪 룸', c: 'room' });
+    if (a.corkage === 'free') out.push({ t: '🥂 콜키지 프리', c: 'cork-free' });
+    else if (a.corkage === 'paid') out.push({ t: '🍷 콜키지' + (a.fee ? ' ' + a.fee : ''), c: 'cork-paid' });
+    return out;
+  }
+  function clearTag(id) {
+    var u = userTags[id];
+    if (!u) return;
+    Object.keys(u).forEach(function (k) {
+      if (u[k] === '' || u[k] === undefined) delete u[k];
+    });
+    if (!Object.keys(u).length) delete userTags[id];
+  }
+  function toggleUserTag(id, key) {
+    var it = findItem(id);
+    if (!it) return;
+    var a = attrs(it);
+    var u = userTags[id] || (userTags[id] = {});
+    if (key === 'kids' || key === 'parking' || key === 'room') u[key] = !a[key];
+    else if (key === 'cork-free') u.corkage = a.corkage === 'free' ? 'no' : 'free';
+    else if (key === 'cork-paid') u.corkage = a.corkage === 'paid' ? 'no' : 'paid';
+    else return;
+    clearTag(id);
+    saveMap(LSK.tags, userTags);
+    tagVer++;
+    refresh(false);
+    if (S.cur && S.cur.id === id) showDetail(S.cur, false);
+  }
+  function setTagFee(id, val) {
+    var u = userTags[id] || (userTags[id] = {});
+    u.fee = String(val == null ? '' : val).slice(0, 40);
+    clearTag(id);
+    saveMap(LSK.tags, userTags);
+    tagVer++;
+    refresh(false);
+  }
+
   function naverHref(it) {
     if (it.custom) {
       var c = coordOf(it);
@@ -938,6 +1058,11 @@
       sido: raw.sido || '', gu: raw.gu || raw.district || '', dong: raw.dong || '',
       cat: raw.cat || '기타', folders: [raw.folder].concat(raw.also || []),
       lat: raw.lat, lon: raw.lon, url: raw.url || '', memo: raw.memo || '',
+      /* 일일 수집이 채워 줄 수 있는 콜키지·가족 외식 필드 */
+      corkage: (raw.corkage === 'free' || raw.corkage === 'paid' || raw.corkage === 'no') ? raw.corkage : '',
+      corkageFee: raw.corkageFee ? String(raw.corkageFee) : '',
+      kids: raw.kids === true || raw.kids === 1, parking: raw.parking === true || raw.parking === 1,
+      room: raw.room === true || raw.room === 1,
       closed: !!raw.closed, custom: !!raw.custom, createdAt: raw.createdAt || 0, idx: 0
     };
   }
@@ -953,6 +1078,7 @@
         g = byId[it.id] = {
           id: it.id, name: it.name, addr: it.addr, jibun: it.jibun, sido: it.sido, gu: it.gu, dong: it.dong,
           cat: it.cat, folders: it.folders.slice(), lat: it.lat, lon: it.lon, url: it.url, memo: it.memo,
+          corkage: it.corkage, corkageFee: it.corkageFee, kids: it.kids, parking: it.parking, room: it.room,
           closed: it.closed, custom: it.custom, createdAt: it.createdAt, idx: it.idx
         };
         uni.push(g);
@@ -1038,6 +1164,12 @@
       if (S.sido && it.sido !== S.sido) continue;
       if (S.district && distOf(it) !== S.district) continue;
       if (S.cat && it.cat !== S.cat) continue;
+      var at = attrs(it);
+      if (S.corkFree && at.corkage !== 'free') continue;
+      if (S.corkPaid && !at.corkage) continue;
+      if (S.kids && !at.kids) continue;
+      if (S.parking && !at.parking) continue;
+      if (S.room && !at.room) continue;
       if (tokens.length) {
         h = it._h || (it._h = norm([it.name, it.addr, it.jibun, it.sido, it.gu, it.dong, it.cat, it.folders.join(' '), it.memo].join(' ')));
         ok = true;
@@ -1150,6 +1282,9 @@
     var f0 = document.createElement('span'); f0.className = 'tag';
     f0.textContent = it.folders[0] + (it.folders.length > 1 ? ' +' + (it.folders.length - 1) : '');
     meta.appendChild(f0);
+    attrList(it).forEach(function (b) {
+      var ab = document.createElement('span'); ab.className = 'tag attr ' + b.c; ab.textContent = b.t; meta.appendChild(ab);
+    });
     if (it.memo) { var mm = document.createElement('span'); mm.className = 'tag memo'; mm.textContent = '💬 ' + it.memo; meta.appendChild(mm); }
     main.appendChild(meta);
 
@@ -1184,6 +1319,8 @@
   function detailHTML(it) {
     var chips = it.folders.map(function (f, i) {
       return '<span class="chip' + (i ? ' plain' : '') + '">' + esc(f) + '</span>';
+    }).join('') + attrList(it).map(function (b) {
+      return '<span class="chip attr ' + b.c + '">' + esc(b.t) + '</span>';
     }).join('');
     var rows = '';
     if (it.addr) rows += rowHtml('주소', esc(it.addr));
@@ -1193,6 +1330,23 @@
     rows += rowHtml('업종', esc(it.cat));
     if (it.memo) rows += rowHtml('메모', '<span style="color:var(--accent-deep);font-weight:600">' + esc(it.memo) + '</span>');
 
+    var ta = attrs(it);
+    function ut(key, on, cls, label) {
+      return '<button type="button" class="ut' + (cls ? ' ' + cls : '') + '" data-act="utag" data-k="' + key + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>';
+    }
+    var tagbox = '<div class="d-tagbox">' +
+      '<div class="tt">🍷 콜키지 · 가족 외식 <small>누른 태그는 이 기기에 저장돼요</small></div>' +
+      '<div class="d-usertags">' +
+        ut('kids', ta.kids, '', '👶 아이OK') +
+        ut('parking', ta.parking, '', '🚗 주차') +
+        ut('room', ta.room, '', '🚪 룸') +
+        ut('cork-paid', ta.corkage === 'paid', 'ut-paid', '🍷 콜키지 가능') +
+        ut('cork-free', ta.corkage === 'free', 'ut-free', '🥂 콜키지 프리') +
+      '</div>' +
+      '<label class="d-fee"><span>콜키지 비용</span><input type="text" data-tag-fee maxlength="40" autocomplete="off" placeholder="예: 무료, 병당 2만원" value="' + esc(ta.fee) + '"></label>' +
+    '</div>';
+
     return '' +
       '<div class="d-head">' +
         '<div class="d-name">' + esc(it.name) + (it.closed ? ' <span class="badge closed">폐업·삭제</span>' : '') + '</div>' +
@@ -1200,6 +1354,7 @@
       '</div>' +
       '<div class="d-chips">' + chips + '</div>' +
       '<div class="d-rows">' + rows + '</div>' +
+      tagbox +
       '<div class="d-actions">' +
         '<a class="map-btn nv" href="' + esc(naverHref(it)) + '" target="_blank" rel="noopener noreferrer">' + (it.custom ? '네이버 지도에서 위치·상호 보기 ↗' : '네이버 지도 열기 ↗') + '</a>' +
         '<a class="map-btn gg" href="' + esc(googleHref(it)) + '" target="_blank" rel="noopener noreferrer">Google 지도 열기 ↗</a>' +
@@ -1346,6 +1501,7 @@
       if (!id) return;
       if (actName === 'fav') { e.preventDefault(); e.stopPropagation(); toggleFav(id); return; }
       if (actName === 'vis') { e.preventDefault(); e.stopPropagation(); toggleVis(id); return; }
+      if (actName === 'utag') { e.preventDefault(); e.stopPropagation(); toggleUserTag(id, act.getAttribute('data-k')); return; }
       if (actName === 'copy') {
         var it = findItem(id);
         if (it) copyText([it.name, it.addr || it.jibun].filter(Boolean).join(' '));
@@ -1612,7 +1768,11 @@
     var kind = pinKind(it);
     var cls = 'mk' + (kind ? ' ' + kind : '') + (it.custom ? ' custom' : '') + (it.closed ? ' closed' : '')
       + (side === 'left' ? ' left' : '') + (S.cur && S.cur.id === it.id ? ' sel' : '');
-    var label = withLabel ? '<span class="lbl">' + (it.custom ? '⭐ ' : '') + esc(it.name) + '</span>' : '';
+    var label = withLabel ? '<span class="lbl">' + (it.custom ? '⭐ ' : '') + esc(it.name) + (function () {
+      var a = attrs(it);
+      var m = (a.corkage === 'free' ? '🥂' : (a.corkage === 'paid' ? '🍷' : '')) + (a.kids ? '👶' : '') + (a.parking ? '🚗' : '') + (a.room ? '🚪' : '');
+      return m ? '<span class="lm">' + m + '</span>' : '';
+    })() + '</span>' : '';
     return '<span class="' + cls + '"><span class="pin"></span>' + label + '</span>';
   }
 
@@ -2430,6 +2590,17 @@
   list.addEventListener('click', handleClick);
   paneBody.addEventListener('click', handleClick);
   sheetBody.addEventListener('click', handleClick);
+  function onTagFeeInput(e) {
+    var inp = e.target && e.target.closest ? e.target.closest('input[data-tag-fee]') : null;
+    if (!inp || !S.cur) return;
+    setTagFee(S.cur.id, inp.value);
+    [paneBody, sheetBody].forEach(function (box) {
+      var other = box.querySelector('input[data-tag-fee]');
+      if (other && other !== inp && other.value !== inp.value) other.value = inp.value;
+    });
+  }
+  paneBody.addEventListener('input', onTagFeeInput);
+  sheetBody.addEventListener('input', onTagFeeInput);
   $('backdrop').addEventListener('click', closeDetail);
 
   var qTimer;
@@ -2549,6 +2720,14 @@
     refresh(true);
   });
   $('fCat').addEventListener('change', function () { S.cat = this.value; refresh(true); });
+  Array.prototype.forEach.call(document.querySelectorAll('.qf'), function (b) {
+    var key = b.getAttribute('data-qf');
+    b.addEventListener('click', function () {
+      S[key] = !S[key];
+      b.setAttribute('aria-pressed', String(S[key]));
+      refresh(true);
+    });
+  });
   $('fSort').addEventListener('change', function () { S.sort = this.value; try { localStorage.setItem(LSK.sort, S.sort); } catch (e) {} refresh(); });
   $('dedupe').addEventListener('change', function () {
     S.dedupe = this.checked; try { localStorage.setItem(LSK.dedupe, S.dedupe ? '1' : '0'); } catch (e) {}
@@ -2559,6 +2738,8 @@
   function resetFilters() {
     S.q = ''; $('q').value = ''; $('qClear').classList.remove('show');
     S.folder = ''; S.sido = ''; S.district = ''; S.cat = ''; S.sort = 'saved';
+    S.corkFree = false; S.corkPaid = false; S.kids = false; S.parking = false; S.room = false;
+    Array.prototype.forEach.call(document.querySelectorAll('.qf'), function (x) { x.setAttribute('aria-pressed', 'false'); });
     $('fFolder').value = ''; $('fSido').value = ''; $('fCat').value = ''; $('fSort').value = 'saved';
     rebuildDistricts();
     S.tab = 'all';

@@ -35,12 +35,10 @@ REPLACEMENTS = [
     # --- 헤더 ---
     ('        <b>내 맛집 지도</b>',
      '        <b>문썬 맛집지도</b>', 1),
-    ('      <button id="installBtn" class="icon-btn" type="button" title="홈 화면에 추가">설치</button>',
+    ('      <a id="switchMap" class="icon-btn switch-link" href="./moonsun/" title="문썬 맛집지도로 전환" aria-label="문썬 맛집지도로 전환">문썬 지도 →</a>\n'
+     '      <button id="installBtn" class="icon-btn" type="button" title="홈 화면에 추가">설치</button>',
      '      <a id="switchMap" class="icon-btn switch-link" href="../" title="내 맛집 지도로 전환" aria-label="내 맛집 지도로 전환">← 내 지도</a>\n'
      '      <button id="installBtn" class="icon-btn" type="button" title="홈 화면에 추가">설치</button>', 1),
-    ('  #installBtn{display:none;width:auto;padding:0 12px;font-size:12.5px;font-weight:700;color:var(--accent-deep);border-color:var(--naver-line);background:var(--naver)}',
-     '  #installBtn{display:none;width:auto;padding:0 12px;font-size:12.5px;font-weight:700;color:var(--accent-deep);border-color:var(--naver-line);background:var(--naver)}\n'
-     '  .icon-btn.switch-link{width:auto;padding:0 10px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;color:var(--accent-deep);border-color:var(--naver-line);background:var(--naver)}', 1),
     # --- 검색·필터 (문썬 데이터에는 업종이 없고 블로그 지도 분류·동네/역 태그가 있다) ---
     ('placeholder="이름·주소·동·업종·폴더·메모 검색"',
      'placeholder="이름·주소·동네·분류·메모 검색"', 1),
@@ -60,10 +58,10 @@ REPLACEMENTS = [
     ('          <div><span>폴더</span><b id="sFolders">—</b></div>',
      '          <div><span>분류</span><b id="sFolders">—</b></div>', 1),
     # --- localStorage 키 분리 ---
-    ("  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1' };",
+    ("  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1' };",
      "  /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.\n"
      "     (잠금 해제 키 foodmap.key.v1 은 같은 salt·비밀번호라 일부러 공용 — 아래 LSK_KEY 참고) */\n"
-     "  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1' };", 1),
+     "  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1' };", 1),
     ("  var CUSTOM_KEY = 'foodmap.custom_places.v1';",
      "  var CUSTOM_KEY = 'moonsun.custom_places.v1';", 1),
     # --- 상세 패널 라벨 ---

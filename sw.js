@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v13';
+const VERSION = 'foodmap-v14';
 const SHELL = [
   './',
   './index.html',
@@ -64,6 +64,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   /* 다른 출처(네이버 지도 스크립트·타일·폰트 등)는 손대지 않고 네트워크로 그대로 보낸다 */
   if (url.origin !== self.location.origin) return;
+  /* 문썬 맛집지도(/my-food-map-/moonsun/)는 자기 서비스워커(moonsun-v*)가 맡도록 루트 SW는 가로채지 않는다 */
+  if (url.pathname.indexOf('/moonsun/') !== -1) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(networkFirst(req, './index.html'));
