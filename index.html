@@ -500,6 +500,7 @@
   html[data-big="1"] .dirbar{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:620;margin:0;
     width:min(400px,calc(100% - 118px));max-height:calc(100dvh - 70px);overflow:auto;
     border-radius:18px;box-shadow:0 8px 26px rgba(32,48,40,.22)}
+  html[data-big="1"] .dirbar.folded{width:max-content;max-width:calc(100% - 118px)}
   html[data-big="1"] .sheet{z-index:70;visibility:hidden}
   html[data-big="1"] .sheet.open{visibility:visible}
   html[data-big="1"] .backdrop{z-index:69}
@@ -519,7 +520,7 @@
   .dir-fold .df-chev{flex:none;color:var(--muted);font-size:12px;line-height:1;transition:transform .15s}
   .dirbar:not(.folded) .dir-fold .df-chev{transform:rotate(180deg)}
   html[data-big="1"] .dir-fold{display:flex}
-  .dirbar.folded{padding:0;border-radius:999px;width:max-content;max-width:calc(100% - 118px)}
+  .dirbar.folded{padding:0;border-radius:999px}
   .dirbar.folded .dir-top,.dirbar.folded .dir-sum,.dirbar.folded .dir-modes,
   .dirbar.folded .dir-clear,.dirbar.folded .dir-pick{display:none}
   .dirbar.folded .dir-fold{padding:9px 14px}
