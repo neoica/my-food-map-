@@ -16,13 +16,11 @@
     var f = document.querySelector('iframe');
     var y = Number(new URLSearchParams(location.search).get('y') || 0);
     if (!y) return;
-    f.addEventListener('load', function () {
-      var n = 0;
-      var t = setInterval(function () {
-        try { f.contentWindow.scrollTo(0, y); } catch (e) {}
-        if (++n > 40) clearInterval(t);
-      }, 400);
-    });
+    var n = 0;
+    var t = setInterval(function () {
+      try { f.contentWindow.scrollTo(0, y); } catch (e) {}
+      if (++n > 50) clearInterval(t);
+    }, 400);
   })();
 </script>
 </body>
