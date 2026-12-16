@@ -1677,6 +1677,9 @@
       var c2 = b.getMax ? b.getMax() : b.getNE();
       var lat0 = Math.min(coordLat(c1), coordLat(c2)), lat1 = Math.max(coordLat(c1), coordLat(c2));
       var lng0 = Math.min(coordLng(c1), coordLng(c2)), lng1 = Math.max(coordLng(c1), coordLng(c2));
+      /* 화면 가장자리 12%는 지도 위 버튼·줌 조절기 자리라 비워 둔다 */
+      var mLat = (lat1 - lat0) * 0.12, mLng = (lng1 - lng0) * 0.12;
+      lat0 += mLat; lat1 -= mLat; lng0 += mLng; lng1 -= mLng;
       var out = false;
       for (var i = 0; i < pts.length; i++) {
         if (pts[i][0] < lat0 || pts[i][0] > lat1 || pts[i][1] < lng0 || pts[i][1] > lng1) { out = true; break; }
@@ -1687,6 +1690,7 @@
       setTimeout(check, 450);
     }
     setTimeout(check, 550);
+    setTimeout(check, 1200);
   }
 
   function applyEndpoint(which, ep) {
