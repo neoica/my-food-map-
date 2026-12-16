@@ -261,9 +261,9 @@
   .backdrop{position:fixed;inset:0;background:rgba(32,48,40,.28);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
   .backdrop.open{opacity:1;pointer-events:auto}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:24px 24px 0 0;
-    box-shadow:0 -10px 40px rgba(32,48,40,.18);transform:translateY(102%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
-    max-height:88vh;overflow:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-  .sheet.open{transform:none}
+    box-shadow:0 -10px 40px rgba(32,48,40,.18);transform:translateY(102%);transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s;
+    max-height:88vh;overflow:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom));visibility:hidden}
+  .sheet.open{transform:none;visibility:visible}
   .sheet .d-x{display:grid;place-items:center}
   .grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
   @media (min-width:900px){ .sheet,.backdrop{display:none!important} }
@@ -326,7 +326,8 @@
   #map.map-dark img[src*="nrbe.pstatic.net"],
   #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.6)}
   @media (max-width:899px){ .map-shell{height:calc(100svh - 250px);min-height:380px} }
-  .map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .map-fabs{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .map-tools{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
   .map-fab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 13px;
     font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(32,48,40,.14);white-space:nowrap;letter-spacing:-.2px}
   .map-fab:hover{background:var(--mint-soft);border-color:var(--naver-line)}
@@ -383,9 +384,8 @@
   #map .naver-map-controls .control-zoom button{background:var(--card)!important;color:var(--text)!important;border:0!important}
 
   /* ---------- 🏠🏢 집·회사 빠른 버튼 (지도 위) ---------- */
-  .map-quick{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:6px}
+  .map-quick{display:flex;gap:6px}
   .map-quick[hidden]{display:none}
-  .map-quick + .map-tools{top:54px}
 
   /* ---------- 🧭 길찾기 바 ---------- */
   .dirbar{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);
@@ -483,6 +483,52 @@
   :root[data-theme="dark"] .dir-sum{background:#22302A}
   :root[data-theme="dark"] .mk .lbl{color:#F2F6F3}
 
+  /* ---------- ⛶ 지도를 화면 가득 크게 보기 ----------
+     헤더·검색·탭·필터를 감추고 지도가 100dvh × 100vw 를 채운다.
+     길찾기 바는 지도 위에 떠 있는 접이식 카드가 된다. */
+  html[data-big="1"],html[data-big="1"] body{overflow:hidden}
+  html[data-big="1"] header.top,
+  html[data-big="1"] #ctlWrap,
+  html[data-big="1"] .list-head,
+  html[data-big="1"] #listView,
+  html[data-big="1"] #pane{display:none!important}
+  html[data-big="1"] .layout{display:block;padding:0;gap:0}
+  html[data-big="1"] #mapView{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+  html[data-big="1"] .map-shell{flex:1 1 auto;min-height:0!important;height:auto!important;border:0;border-radius:0;box-shadow:none}
+  html[data-big="1"] .map-fabs{top:calc(10px + env(safe-area-inset-top))}
+  html[data-big="1"] .map-legend{top:auto;bottom:calc(52px + env(safe-area-inset-bottom))}
+  html[data-big="1"] .dirbar{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:620;margin:0;
+    width:min(400px,calc(100% - 118px));max-height:calc(100dvh - 70px);overflow:auto;
+    border-radius:18px;box-shadow:0 8px 26px rgba(32,48,40,.22)}
+  html[data-big="1"] .sheet{z-index:70;visibility:hidden}
+  html[data-big="1"] .sheet.open{visibility:visible}
+  html[data-big="1"] .backdrop{z-index:69}
+  @media (min-width:900px){
+    html[data-big="1"] .sheet{display:block!important;left:auto;right:0;top:0;bottom:0;width:404px;max-width:92vw;
+      height:100dvh;max-height:none;border-radius:20px 0 0 20px;padding-bottom:calc(12px + env(safe-area-inset-bottom));
+      transform:translateX(104%);box-shadow:-10px 0 40px rgba(32,48,40,.22)}
+    html[data-big="1"] .sheet.open{transform:none}
+    html[data-big="1"] .sheet .grip{display:none}
+    html[data-big="1"] .backdrop{display:none!important}
+  }
+
+  /* 길찾기 바 접기 — 크게 보기에서 머리글 버튼 하나로 접고 편다 */  .dir-fold{display:none;align-items:center;gap:7px;width:100%;border:0;background:transparent;color:var(--text);
+    font-size:12.5px;font-weight:800;padding:9px 13px;cursor:pointer;text-align:left;letter-spacing:-.2px}
+  .dir-fold .df-ic{flex:none;font-size:13px;line-height:1}
+  .dir-fold .df-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dir-fold .df-chev{flex:none;color:var(--muted);font-size:12px;line-height:1;transition:transform .15s}
+  .dirbar:not(.folded) .dir-fold .df-chev{transform:rotate(180deg)}
+  html[data-big="1"] .dir-fold{display:flex}
+  .dirbar.folded{padding:0;border-radius:999px}
+  .dirbar.folded .dir-top,.dirbar.folded .dir-sum,.dirbar.folded .dir-modes,
+  .dirbar.folded .dir-clear,.dirbar.folded .dir-pick{display:none}
+  .dirbar.folded .dir-fold{padding:9px 14px}
+
+  /* 작은 화면에서 크게 보기 — 지도 위 버튼도 세로 한 줄로 세워 길찾기 칩과 겹치지 않게 */
+  @media (max-width:600px){
+    html[data-big="1"] .map-quick{flex-direction:column;align-items:flex-end}
+  }
+
   /* 휴대폰에서는 길찾기 바를 납작하게 — 지도가 보이는 높이를 지킨다 */
   @media (max-width:600px){
     .dirbar{padding:7px 8px;margin-bottom:7px;border-radius:14px}
@@ -551,7 +597,7 @@
   </div>
 </header>
 
-<div class="wrap">
+<div class="wrap" id="ctlWrap">
   <div class="tabs" role="tablist">
       <button role="tab" data-tab="all" aria-selected="true">전체 <span class="n" id="cAll"></span></button>
       <button role="tab" data-tab="fav" aria-selected="false">❤️ 찜한 곳 <span class="n" id="cFav"></span></button>
@@ -587,7 +633,10 @@
       </div>
       <div id="mapView" hidden>
         <div class="dirbar" id="dirBar">
-          <div class="dir-top">
+          <button class="dir-fold" id="dirFold" type="button" aria-expanded="true" aria-controls="dirTop" title="길찾기 바 접기·펴기">
+            <span class="df-ic" aria-hidden="true">🧭</span><span class="df-txt" id="dirFoldTxt">길찾기</span><span class="df-chev" aria-hidden="true">⌄</span>
+          </button>
+          <div class="dir-top" id="dirTop">
             <div class="dir-fields">
               <button class="dir-field" id="dirFromField" type="button" aria-label="출발지 고르기">
                 <i class="dir-dot a" aria-hidden="true"></i><span class="k">출발</span><span class="nm ph" id="dirFromTxt">출발지를 고르세요</span>
@@ -609,13 +658,16 @@
         </div>
         <div class="map-shell">
           <div id="map" role="application" aria-label="맛집 지도"></div>
-          <div class="map-quick" id="mapQuick" hidden>
-            <button class="map-fab" id="homeBtn" type="button">🏠 집</button>
-            <button class="map-fab" id="workBtn" type="button">🏢 회사</button>
-          </div>
-          <div class="map-tools">
-            <button class="map-fab" id="locBtn" type="button">📍 내 위치</button>
-            <button class="map-fab" id="fitBtn" type="button">⤢ 전체 보기</button>
+          <div class="map-fabs" id="mapFabs">
+            <div class="map-quick" id="mapQuick" hidden>
+              <button class="map-fab" id="homeBtn" type="button">🏠 집</button>
+              <button class="map-fab" id="workBtn" type="button">🏢 회사</button>
+            </div>
+            <div class="map-tools">
+              <button class="map-fab" id="locBtn" type="button">📍 내 위치</button>
+              <button class="map-fab" id="fitBtn" type="button">⤢ 전체 보기</button>
+              <button class="map-fab" id="fsBtn" type="button" aria-pressed="false" title="지도를 화면 가득 크게">⛶ 크게 보기</button>
+            </div>
           </div>
           <div class="map-legend" aria-hidden="true">
             <span><i class="a"></i>맛집</span><span><i class="v"></i>가본 곳</span><span><i class="f"></i>찜</span>
@@ -947,16 +999,17 @@
   }
 
   function showDetail(it, fromList) {
+    var small = window.matchMedia('(max-width: 899px)').matches;
     S.cur = it;
     paneBody.innerHTML = detailHTML(it);
     $('paneEmpty').hidden = true;
     sheetBody.innerHTML = detailHTML(it);
-    if (window.matchMedia('(max-width: 899px)').matches) openSheet();
+    if (small || bigOn) openSheet();
     Array.prototype.forEach.call(list.children, function (li) {
       li.classList.toggle('active', li.dataset.id === it.id);
     });
     if (S.mode === 'map') queueRender();   // 고른 핀은 강조 링으로
-    if (!window.matchMedia('(max-width: 899px)').matches && fromList) {
+    if (!small && !bigOn && fromList) {
       try { paneBody.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
   }
@@ -1129,8 +1182,54 @@
 
   function sizeMap() { fitMapHeight(); if (map) { try { map.autoResize(); } catch (e) {} } }
 
+  /* ---------- ⛶ 화면 가득 크게 보기 (전체화면) ----------
+     헤더·검색·탭·필터를 감추고 지도를 뷰포트 전체(100dvh × 100vw)로 펼친다.
+     버튼·ESC·브라우저 뒤로가기 어느 쪽으로도 원래 화면으로 돌아온다. */
+  var bigOn = false, bigPushed = false;
+
+  function setBig(on) {
+    if (on === bigOn) return;
+    bigOn = on;
+    document.documentElement.setAttribute('data-big', on ? '1' : '0');
+    var b = $('fsBtn');
+    if (b) {
+      b.textContent = on ? '✕ 원래대로' : '⛶ 크게 보기';
+      b.title = on ? '원래 화면으로 (ESC)' : '지도를 화면 가득 크게';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    setDirFolded(on);   /* 크게 보기에서는 길찾기 바를 접어 지도를 가리지 않게 */
+    if (on && S.cur) openSheet();   /* 골라 둔 곳이 있으면 패널을 띄워 이어서 보게 */
+    if (!on && window.matchMedia('(min-width:900px)').matches) closeSheet();
+    toast(on ? '지도를 화면 가득 — ✕나 ESC를 누르면 원래대로 돌아와요' : '원래 화면으로 돌아왔어요');
+    window.requestAnimationFrame(function () {
+      if (!map) return;
+      fitMapHeight();
+      try { map.autoResize(); } catch (e) {}
+      try { naver.maps.Event.trigger(map, 'resize'); } catch (e) {}
+      queueRender();
+    });
+  }
+  function enterBig() {
+    if (bigOn) return;
+    setBig(true);
+    try { history.pushState({ big: 1 }, ''); bigPushed = true; } catch (e) { bigPushed = false; }
+  }
+  function exitBig() {
+    if (!bigOn) return;
+    setBig(false);
+    if (bigPushed) { bigPushed = false; try { history.back(); } catch (e) {} }
+  }
+  function toggleBig() { if (bigOn) exitBig(); else enterBig(); }
+  window.addEventListener('popstate', function (ev) {
+    var want = !!(ev.state && ev.state.big);
+    if (want && !bigOn) { bigPushed = true; setBig(true); }
+    else if (!want && bigOn) { bigPushed = false; setBig(false); }
+  });
+
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */
   function fitMapHeight() {
+    if (bigOn) return;   /* 화면 가득 모드에서는 지도가 뷰포트를 그대로 채운다 */
     var shell = document.querySelector('.map-shell');
     if (!shell) return;
     var r = shell.getBoundingClientRect();
@@ -1470,6 +1569,7 @@
 
   function setMode(next) {
     var wantMap = next === 'map';
+    if (!wantMap && bigOn) exitBig();   /* 목록으로 가면 화면 가득 모드도 함께 끝낸다 */
     S.mode = wantMap ? 'map' : 'list';
     try { localStorage.setItem(LSK.view, S.mode); } catch (e) {}
     Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
@@ -1630,6 +1730,7 @@
     } else {
       sum.hidden = true; modes.hidden = true; $('dirClearWrap').hidden = true;
     }
+    dirFoldLabel();
     /* 바 높이가 달라졌으니 지도 높이를 다시 맞춘다 */
     if (S.mode === 'map' && map) setTimeout(function () { fitMapHeight(); sizeMap(); }, 0);
   }
@@ -1728,6 +1829,7 @@
       li.classList.toggle('active', li.dataset.id === it.id);
     });
     if (S.mode === 'map') queueRender();
+    if (bigOn) openSheet();   /* 크게 보기에서는 오른쪽 패널 대신 시트로 띄운다 */
   }
   /* 지도가 화면 밖으로 넘어가 있으면 지도가 보이도록 스크롤한다 */
   function ensureMapVisible() {
@@ -1748,6 +1850,7 @@
 
   /* ---------- 지점 고르기 ---------- */
   function openDirPick(which) {
+    setDirFolded(false);   /* 접혀 있으면 페고 고르게 */
     dirSlot = which;
     renderDirBar();
     $('dirPick').hidden = false;
@@ -1757,6 +1860,26 @@
     try { $('dirQ').focus({ preventScroll: true }); } catch (e) {}
   }
   function closeDirPick() { var el = $('dirPick'); if (el) el.hidden = true; }
+
+  /* 크게 보기에서 길찾기 바를 한 줄 칩으로 접거나 편다 */
+  function dirFoldLabel() {
+    var el = $('dirFoldTxt');
+    if (!el) return;
+    var a = DIR.from, b = DIR.to, m = null;
+    if (a && b && isFinite(a.lat) && isFinite(b.lat)) m = distM(a, b);
+    if (a && b) el.textContent = a.label + ' → ' + b.label + (m != null ? ' · ' + fmtDist(m) : '');
+    else if (a) el.textContent = a.label + ' → 도착지 고르기';
+    else if (b) el.textContent = '출발지 고르기 → ' + b.label;
+    else el.textContent = '길찾기';
+  }
+  function setDirFolded(fold) {
+    var bar = $('dirBar');
+    if (!bar) return;
+    bar.classList.toggle('folded', !!fold);
+    var f = $('dirFold');
+    if (f) f.setAttribute('aria-expanded', String(!fold));
+    dirFoldLabel();
+  }
 
   function renderDirQuick() {
     var q = $('dirQuick');
@@ -1831,7 +1954,7 @@
     var html = nearHTML(key, p, near);
     paneBody.innerHTML = html; $('paneEmpty').hidden = true;
     sheetBody.innerHTML = html;
-    if (window.matchMedia('(max-width: 899px)').matches) openSheet();
+    if (bigOn || window.matchMedia('(max-width: 899px)').matches) openSheet();
     else ensureMapVisible();
     toast((p.icon || '') + ' ' + (p.label || '') + ' 주변 맛집 ' + nf(near.length) + '곳');
   }
@@ -1896,6 +2019,10 @@
   });
   if ($('locBtn')) $('locBtn').addEventListener('click', goMyLocation);
   if ($('fitBtn')) $('fitBtn').addEventListener('click', function () { pendingFit = true; syncMap(true); });
+  if ($('fsBtn')) $('fsBtn').addEventListener('click', toggleBig);
+  if ($('dirFold')) $('dirFold').addEventListener('click', function () {
+    setDirFolded(!$('dirBar').classList.contains('folded'));
+  });
 
   /* ---------- 🧭 길찾기 바 · 🏠🏢 집/회사 버튼 ---------- */
   if ($('homeBtn')) $('homeBtn').addEventListener('click', function () { showPreset('home'); });
@@ -2011,7 +2138,12 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeDetail(); return; }
+    if (e.key === 'Escape') {
+      /* 상세가 열려 있으면 상세를, 아니면 화면 가득 모드를 닫는다 */
+      if (S.cur || $('sheet').classList.contains('open')) { closeDetail(); return; }
+      if (bigOn) { exitBig(); return; }
+      return;
+    }
     if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
   });
 
