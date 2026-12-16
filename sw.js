@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v7';
+const VERSION = 'foodmap-v8';
 const SHELL = [
   './',
   './index.html',
@@ -7,18 +7,7 @@ const SHELL = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './places.enc.json',
-  // 지도 보기용 로컬 라이브러리 (Leaflet 1.9.4 + Leaflet.markercluster 1.5.3)
-  './vendor/leaflet.js',
-  './vendor/leaflet.css',
-  './vendor/leaflet.markercluster.js',
-  './vendor/MarkerCluster.css',
-  './vendor/MarkerCluster.Default.css',
-  './vendor/images/marker-icon.png',
-  './vendor/images/marker-icon-2x.png',
-  './vendor/images/marker-shadow.png',
-  './vendor/images/layers.png',
-  './vendor/images/layers-2x.png'
+  './places.enc.json'
 ];
 
 self.addEventListener('install', (e) => {
@@ -71,6 +60,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  /* 다른 출처(네이버 지도 스크립트·타일·폰트 등)는 손대지 않고 네트워크로 그대로 보낸다 */
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
