@@ -1218,8 +1218,23 @@
       map.morph(llOf([minLat, minLng]), 16);
       return;
     }
-    var b = new naver.maps.LatLngBounds(llOf([minLat, minLng]), llOf([maxLat, maxLng]));
-    map.fitBounds(b, { top: 38, right: 38, bottom: 38, left: 38, maxZoom: 16 });
+    /* fitBounds는 지도 내부 크기를 다르게 보는 경우가 있어(너무 넓게 잡힘)
+       지금 화면 크기로 배율을 직접 계산해 morph한다. */
+    var z = Math.floor(zoomFor(minLat, maxLat, minLng, maxLng, W, H));
+    z = Math.max(5, Math.min(16, z));
+    map.morph(llOf([(minLat + maxLat) / 2, (minLng + maxLng) / 2]), z);
+  }
+
+  /* 위경도 범위를 화면에 담는 타일 배율 (256px 타일 · 웹 메르카토르) */
+  function zoomFor(lat0, lat1, lng0, lng1, W, H) {
+    var pad = 0.88;
+    var lngSpan = Math.max(1e-6, Math.abs(lng1 - lng0));
+    var y0 = Math.log(Math.tan(Math.PI / 4 + Math.min(85, Math.max(-85, lat0)) * Math.PI / 360));
+    var y1 = Math.log(Math.tan(Math.PI / 4 + Math.min(85, Math.max(-85, lat1)) * Math.PI / 360));
+    var ySpan = Math.max(1e-6, Math.abs(y1 - y0));
+    var zLng = Math.log(360 * (W * pad) / (lngSpan * 256)) / Math.LN2;
+    var zLat = Math.log(2 * Math.PI * (H * pad) / (ySpan * 256)) / Math.LN2;
+    return Math.min(zLng, zLat);
   }
 
   /* 현재 필터 결과를 지도에 반영. 좌표가 있는 곳만, 같은 장소는 핀 하나로 */
