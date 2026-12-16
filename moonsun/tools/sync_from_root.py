@@ -104,7 +104,8 @@ REPLACEMENTS = [
      "      var done = false;\n"
      "      var fin = function () { if (!done) { done = true; resolve(); } };\n"
      "      navigator.serviceWorker.addEventListener('controllerchange', function () { if (ownSwControls()) fin(); });\n"
-     "      setTimeout(fin, 15000);\n"
+     "      var tick = setInterval(function () { if (ownSwControls()) { clearInterval(tick); fin(); } }, 250);\n"
+     "      setTimeout(function () { clearInterval(tick); fin(); }, 15000);\n"
      "    });\n"
      "  }\n", 1),
     ("  var loadingEnv = fetch(ENC_URL, { cache: 'no-cache' })\n"

@@ -2666,7 +2666,8 @@
       var done = false;
       var fin = function () { if (!done) { done = true; resolve(); } };
       navigator.serviceWorker.addEventListener('controllerchange', function () { if (ownSwControls()) fin(); });
-      setTimeout(fin, 15000);
+      var tick = setInterval(function () { if (ownSwControls()) { clearInterval(tick); fin(); } }, 250);
+      setTimeout(function () { clearInterval(tick); fin(); }, 15000);
     });
   }
 
