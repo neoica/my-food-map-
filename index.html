@@ -807,6 +807,7 @@
     Array.prototype.forEach.call(list.children, function (li) {
       li.classList.toggle('active', li.dataset.id === it.id);
     });
+    if (S.mode === 'map') queueRender();   // 고른 핀은 강조 링으로
     if (!window.matchMedia('(max-width: 899px)').matches && fromList) {
       try { paneBody.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
@@ -814,6 +815,7 @@
 
   function closeDetail() {
     S.cur = null;
+    if (S.mode === 'map') queueRender();
     paneBody.innerHTML = '';
     $('paneEmpty').hidden = false;
     sheetBody.innerHTML = '';
@@ -924,7 +926,7 @@
   var renderTick = null, mapNoteTimer = null;
   var KOREA = { lat: 36.5, lng: 127.9 };
   var CELL_PX = 68;        // 화면을 68px 칸으로 나누어 가까운 핀을 묶는다
-  var LABEL_ZOOM = 14;     // 이 배율부터 핀 옆에 이름표
+  var LABEL_ZOOM = 13;     // 이 배율부터 핀 옆에 이름표
   var LABEL_MAX = 60;      // 한 화면에 붙이는 이름표 최대 개수
 
   function coordOf(it) {
@@ -1078,6 +1080,11 @@
   }
 
   /* 필터에 걸린 곳 중 좌표가 있는 곳의 수 (지도 밖 포함) */
+  function inFilter(id) {
+    for (var i = 0; i < S.view.length; i++) if (S.view[i].id === id) return true;
+    return false;
+  }
+
   function plottedCount() {
     var seen = Object.create(null), n = 0, i, it;
     for (i = 0; i < S.view.length; i++) {
@@ -1114,7 +1121,7 @@
       addPin(it, singles[i].ll, singles[i].side, labelsOn && !!String(it.name || '').trim());
     }
     /* 지금 고른 장소가 클러스터에 묻혀 있으면 강조 핀을 따로 한 장 더 올린다 */
-    if (S.cur && !shown[S.cur.id] && VIEW) {
+    if (S.cur && !shown[S.cur.id] && VIEW && inFilter(S.cur.id)) {
       var cp = coordOf(S.cur);
       if (cp && cp[0] >= VIEW.lat0 && cp[0] <= VIEW.lat1 && cp[1] >= VIEW.lng0 && cp[1] <= VIEW.lng1) {
         addPin(S.cur, llOf(cp), 'right', true);

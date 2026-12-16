@@ -1,5 +1,5 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v8';
+const VERSION = 'foodmap-v9';
 const SHELL = [
   './',
   './index.html',
@@ -28,7 +28,9 @@ self.addEventListener('activate', (e) => {
 });
 
 function networkFirst(req, cacheKey) {
-  return fetch(req)
+  /* HTML은 브라우저 HTTP 캐시(깃허브 Pages 10분)를 건너뛰고 새로 받아,
+     배포하자마자 새 화면이 뜨게 한다. 실패할 때만 캐시본을 쓴다. */
+  return fetch(req, { cache: 'reload' })
     .then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
