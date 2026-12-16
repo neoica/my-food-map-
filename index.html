@@ -1197,9 +1197,12 @@
   function fitTo(pts, tries) {
     if (!pts.length) return;
     tries = tries || 0;
-    /* 지도 상자가 아직 자리(높이)를 잡기 전에 fit하면 화면이 터무니없이 넓게 잡힌다 */
-    var el = map.getElement();
-    if (!el || el.clientHeight < 80 || el.clientWidth < 80) {
+    /* 지도의 내부 크기가 잡히기 전에 fitBounds하면 화면이 터무니없이 넓게 잡힌다 */
+    sizeMap();
+    var sz = null;
+    try { sz = map.getSize(); } catch (e) {}
+    var W = sz ? (sz.width || sz.x || 0) : 0, H = sz ? (sz.height || sz.y || 0) : 0;
+    if (W < 80 || H < 80) {
       if (tries < 12) setTimeout(function () { fitTo(pts, tries + 1); }, 250);
       return;
     }
