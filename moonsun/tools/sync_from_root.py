@@ -78,6 +78,49 @@ REPLACEMENTS = [
     # --- 잠금 해제 키 설명 (값은 공용 유지) ---
     ("  var LSK_KEY = 'foodmap.key.v1';   // '이 기기에서 잠금 해제 유지'를 쓴 경우에만 저장하는 base64 원본 키",
      "  var LSK_KEY = 'foodmap.key.v1';   // 내 맛집 지도와 공용 — 같은 salt·비밀번호라 같은 키가 나오고, 한 번 풀면 둘 다 풀린다(🔒 을 누르면 둘 다 잠김)", 1),
+    # --- 상위(내 맛집 지도) 서비스워커가 /my-food-map-/ 전체를 잡고 있어서 이 페이지의 places.enc.json 을
+    #     상위 앱 캐시로 돌려주는 문제 방지: 이 앱 SW가 제어권을 가져온 뒤에만 데이터를 받는다 ---
+    ("  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n"
+     "    window.addEventListener('load', function () {\n"
+     "      navigator.serviceWorker.register('./sw.js').catch(function () {});\n"
+     "    });\n"
+     "  }\n",
+     "  /* 상위 `내 맛집 지도` 서비스워커(/my-food-map-/ 전체 스코프)가 먼저 이 페이지를 잡고 있으면\n"
+     "     places.enc.json 요청이 상위 앱 캐시(내 맛집 지도 데이터)로 돌아갈 수 있다.\n"
+     "     이 앱 SW(./sw.js, 스코프 /my-food-map-/moonsun/)가 제어권을 가져온 뒤에만 데이터를 받는다. */\n"
+     "  var SW_URL = new URL('./sw.js', location.href).href;\n"
+     "  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n"
+     "    navigator.serviceWorker.register('./sw.js').catch(function () {});\n"
+     "  }\n"
+     "  function ownSwControls() {\n"
+     "    return !!(navigator.serviceWorker && navigator.serviceWorker.controller &&\n"
+     "      navigator.serviceWorker.controller.scriptURL === SW_URL);\n"
+     "  }\n"
+     "  function waitOwnSw() {\n"
+     "    if (!('serviceWorker' in navigator) || ownSwControls() || !navigator.serviceWorker.controller) {\n"
+     "      return Promise.resolve();   // 이 앱 SW가 이미 잡았거나, 끼어들 상위 SW가 없으면 바로 받는다\n"
+     "    }\n"
+     "    return new Promise(function (resolve) {\n"
+     "      var done = false;\n"
+     "      var fin = function () { if (!done) { done = true; resolve(); } };\n"
+     "      navigator.serviceWorker.addEventListener('controllerchange', function () { if (ownSwControls()) fin(); });\n"
+     "      setTimeout(fin, 15000);\n"
+     "    });\n"
+     "  }\n", 1),
+    ("  var loadingEnv = fetch(ENC_URL, { cache: 'no-cache' })\n"
+     "    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })",
+     "  var loadingEnv = waitOwnSw()\n"
+     "    .then(function () { return fetch(ENC_URL, { cache: 'no-cache' }); })\n"
+     "    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })", 1),
+    # --- 이 앱 데이터가 맞는지 확인 (혹시 상위 앱 데이터가 섞여 오면 잘못 풀지 않는다) ---
+    ("  function boot(data) {\n    S.meta = data;",
+     "  function boot(data) {\n"
+     "    if (!data || data.source !== 'moonsun-blog-map') { var bad = new Error('문썬 데이터가 아닙니다'); bad.wrongData = true; throw bad; }\n"
+     "    S.meta = data;", 1),
+    ("      .then(function () { return true; })\n      .catch(function () { forgetKey(); return false; });",
+     "      .then(function () { return true; })\n      .catch(function (e) { if (e && e.wrongData) throw e; forgetKey(); return false; });", 1),
+    ("    }).catch(function () {\n      lockWait(false);\n      lockError('비밀번호가 맞지 않아요.');",
+     "    }).catch(function (err) {\n      lockWait(false);\n      if (err && err.wrongData) { lockError('데이터를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }\n      lockError('비밀번호가 맞지 않아요.');", 1),
 ]
 
 
