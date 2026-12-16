@@ -2,16 +2,28 @@
 """user-places.json -> places.json (이 앱이 읽는 압축본)
 
 사용법:
-    python3 tools/build_places_json.py [원본.json] [출력.json]
+    python3 tools/build_places_json.py [원본.json] [출력.json] [--presets 프리셋.json]
 기본값: user-places.json  places.json
+
+--presets 를 주면 그 파일의 "presets"(집·회사 좌표)를 결과에 함께 넣는다.
+이 파일은 저장소 밖(작업 공간)에 두고, 결과 places.json 을 암호화해 배포한다.
 """
 import json
 import sys
 
 
 def main() -> int:
-    src = sys.argv[1] if len(sys.argv) > 1 else "user-places.json"
-    out_path = sys.argv[2] if len(sys.argv) > 2 else "places.json"
+    args = list(sys.argv[1:])
+    presets_path = None
+    if "--presets" in args:
+        i = args.index("--presets")
+        try:
+            presets_path = args[i + 1]
+        except IndexError:
+            raise SystemExit("--presets 뒤에 프리셋 JSON 경로가 필요합니다")
+        del args[i:i + 2]
+    src = args[0] if len(args) > 0 else "user-places.json"
+    out_path = args[1] if len(args) > 1 else "places.json"
 
     data = json.load(open(src, encoding="utf-8"))
     places = data["places"]
@@ -63,6 +75,12 @@ def main() -> int:
             rec["also"] = also
         out.append(rec)
 
+    presets = None
+    if presets_path:
+        presets = json.load(open(presets_path, encoding="utf-8")).get("presets")
+        if not presets:
+            raise SystemExit("프리셋 파일에 presets 가 없습니다: %s" % presets_path)
+
     body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in out)
     folder_list = [{"name": f["folderName"], "count": folder_counts.get(f["folderName"], 0)} for f in data["folders"]]
     cat_list = [{"name": k, "count": v} for k, v in sorted(cats.items(), key=lambda kv: (-kv[1], kv[0]))]
@@ -72,6 +90,7 @@ def main() -> int:
         '"v":1,\n'
         '"generatedAt":%s,\n'
         '"source":"naver-map-shared-folders",\n'
+        '%s'
         '"total":%d,\n'
         '"unique":%d,\n'
         '"closed":%d,\n'
@@ -81,6 +100,7 @@ def main() -> int:
         '"places":[\n%s\n]\n}\n'
         % (
             json.dumps(data.get("generatedAt") or ""),
+            ('"presets":%s,\n' % json.dumps(presets, ensure_ascii=False, separators=(",", ":"))) if presets else "",
             len(out),
             len({r["id"] for r in out}),
             closed,
@@ -96,8 +116,9 @@ def main() -> int:
     check = json.load(open(out_path, encoding="utf-8"))
     assert len(check["places"]) == len(places), "record count mismatch"
     assert sum(f["count"] for f in check["folders"]) == len(places), "folder count mismatch"
-    print("wrote %s — %d곳 / 고유 %d / 폴더 %d / %d bytes"
-          % (out_path, len(check["places"]), check["unique"], len(check["folders"]), len(doc)))
+    print("wrote %s — %d곳 / 고유 %d / 폴더 %d / %d bytes%s"
+          % (out_path, len(check["places"]), check["unique"], len(check["folders"]), len(doc),
+             (" / 프리셋 %s" % ",".join(sorted((check.get("presets") or {}).keys()))) if check.get("presets") else ""))
     return 0
 
 

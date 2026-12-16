@@ -319,10 +319,12 @@
   /* 네이버 지도 SDK가 #map 인라인 스타일(position:relative)을 덮어써도
      .map-shell 안을 꽉 채우도록 !important로 고정 (높이가 0이 되면 지도가 안 보임) */
   #map{position:absolute!important;inset:0!important;z-index:0;background:var(--bg2);overflow:hidden}
-  /* 🌙 다크 모드 — 지도 타일만 어둡게 눌러 주고 마커·이름표는 밝게 유지 */
-  /* 지도 타일 이미지만 반전 (로고·줌 버튼은 제외) */
+  /* 🌙 다크 모드 지도 타일 — 네이버 지도 다크 모드처럼 어두운 슬레이트 바탕에
+     도로·지하철·지명이 또렷하게 읽히도록 밝기와 대비를 올렸다.
+     brightness 1.7 로 반전된 바탕을 #2d 수준까지 들어올리고,
+     contrast .72 로 대비를 눌러 글자는 밝게(≈#d8) 살린다. */
   #map.map-dark img[src*="nrbe.pstatic.net"],
-  #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(.84) contrast(.94) saturate(.3)}
+  #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.8)}
   @media (max-width:899px){ .map-shell{height:calc(100svh - 250px);min-height:380px} }
   .map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
   .map-fab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 13px;
@@ -379,6 +381,108 @@
   /* 네이버 지도 기본 컨트롤(줌·로고)을 앱의 파스텔 카드 톤에 맞춤 */
   #map .naver-map-controls .control-zoom{box-shadow:0 3px 14px rgba(32,48,40,.16)!important;border-radius:12px!important;overflow:hidden}
   #map .naver-map-controls .control-zoom button{background:var(--card)!important;color:var(--text)!important;border:0!important}
+
+  /* ---------- 🏠🏢 집·회사 빠른 버튼 (지도 위) ---------- */
+  .map-quick{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:6px}
+  .map-quick[hidden]{display:none}
+  .map-quick + .map-tools{top:54px}
+
+  /* ---------- 🧭 길찾기 바 ---------- */
+  .dirbar{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);
+    padding:9px 10px;margin:0 0 9px}
+  .dir-top{display:flex;gap:6px;align-items:stretch}
+  .dir-fields{flex:1;min-width:0;display:grid;gap:5px}
+  .dir-field{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg2);border-radius:11px;
+    padding:8px 10px;cursor:pointer;text-align:left;font-size:13px;font-weight:700;color:var(--text);min-width:0;transition:border-color .15s,background .15s}
+  .dir-field:hover{border-color:#D8E3DB}
+  .dir-field.on{border-color:var(--accent);background:var(--accent-soft)}
+  .dir-field .k{font-size:10.5px;font-weight:800;color:var(--muted2);flex:none;width:24px;letter-spacing:-.2px}
+  .dir-field .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dir-field .ph{color:var(--muted2);font-weight:700}
+  .dir-dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .dir-dot.a{background:#3FA36F;box-shadow:0 0 0 3px rgba(63,163,111,.18)}
+  .dir-dot.b{background:#E2603F;box-shadow:0 0 0 3px rgba(226,96,63,.18)}
+  .dir-swap{flex:none;width:40px;border:1px solid var(--line);background:var(--bg2);border-radius:11px;cursor:pointer;
+    color:var(--muted);font-size:16px;line-height:1;transition:background .15s,color .15s}
+  .dir-swap:hover{background:var(--mint-soft);color:var(--accent-deep)}
+  .dir-sum{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--mint-soft);
+    font-size:12.5px;line-height:1.55;color:var(--text)}
+  .dir-sum b{color:var(--accent-deep);font-weight:800}
+  .dir-sum .note{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+  .dir-modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px}
+  .dir-modes a{display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;font-size:12.5px;font-weight:700;
+    padding:9px 4px;border-radius:11px;border:1px solid var(--naver-line);background:var(--naver);color:var(--naver-ink);letter-spacing:-.3px}
+  .dir-modes a:hover{filter:brightness(.97)}
+  .dir-modes a:active{transform:scale(.985)}
+  .dir-clear{margin-top:7px;text-align:right}
+  .dir-clear button{border:0;background:transparent;color:var(--muted2);font-size:11.5px;font-weight:700;cursor:pointer;padding:2px}
+
+  /* 지점 고르기 (길찾기 바 안에서 펼쳐짐) */
+  .dir-pick{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .dir-pick input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);
+    font-size:13px;outline:none;color:var(--text)}
+  .dir-pick input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .dir-quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .dir-quick button{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 10px;
+    font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dir-quick button:hover{background:var(--mint-soft);color:var(--accent-deep);border-color:var(--naver-line)}
+  .dir-plist{list-style:none;margin:7px 0 0;padding:0;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:11px}
+  .dir-plist li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
+  .dir-plist li:last-child{border-bottom:0}
+  .dir-plist li:hover{background:var(--mint-soft)}
+  .dir-plist .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dir-plist .sub{color:var(--muted2);font-size:11px;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dir-plist .d{color:var(--accent-deep);font-weight:800;flex:none;font-size:11.5px}
+  .dir-empty2{padding:12px;text-align:center;color:var(--muted2);font-size:12px}
+
+  /* 상세 화면의 출발·도착 */
+  .d-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px 0}
+  .d-dir button{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 8px;border-radius:12px;
+    border:1px solid var(--line);background:var(--bg2);font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
+  .d-dir button.a{border-color:rgba(63,163,111,.55);background:var(--accent-soft);color:var(--accent-deep)}
+  .d-dir button.b{border-color:rgba(226,96,63,.45);background:var(--rose-soft);color:var(--rose-ink)}
+  .d-dir button:hover{filter:brightness(.98)}
+
+  /* 집·회사 주변 맛집 카드 */
+  .near-head{padding:16px 16px 0}
+  .near-head h2{margin:0;font-family:var(--font-title);font-weight:700;font-size:17px;letter-spacing:-.4px}
+  .near-head p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+  .near-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:11px 16px 0}
+  .near-acts button{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--bg2);
+    border-radius:11px;padding:10px 6px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--text)}
+  .near-acts button.a{background:var(--accent-soft);border-color:rgba(63,163,111,.55);color:var(--accent-deep)}
+  .near-acts button.b{background:var(--rose-soft);border-color:rgba(226,96,63,.45);color:var(--rose-ink)}
+  ul.near-list{list-style:none;margin:11px 16px 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  ul.near-list li{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer}
+  ul.near-list li:last-child{border-bottom:0}
+  ul.near-list li:hover{background:var(--mint-soft)}
+  .near-list .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .near-list .cat{color:var(--muted2);font-size:11px;flex:none}
+  .near-list .ds{color:var(--accent-deep);font-weight:800;flex:none;font-size:11.5px}
+  .near-foot{padding:9px 16px 18px;font-size:11.5px;color:var(--muted2);line-height:1.6}
+
+  /* 지도 위 집·회사 마커, 경로 A/B 마커 */
+  .pp{display:flex;align-items:center;gap:3px;transform:translate(-50%,-50%);background:var(--card);
+    border:1.5px solid var(--accent);border-radius:999px;padding:3px 9px 3px 6px;
+    box-shadow:0 3px 12px rgba(20,40,30,.3);font-size:12px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
+  .rt{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:11.5px;font-weight:800;color:#fff;
+    border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .rt.a{background:#3FA36F} .rt.b{background:#E2603F}
+
+  /* ---------- 🌙 다크 모드 UI 보정 (지도가 밝아진 만큼 테두리·배지를 맞춤) ---------- */
+  :root[data-theme="dark"]{--label-bg:#2E353B;--label-line:#495159;--cluster-bg:#332B27;--cluster-line:#8A5B49}
+  :root[data-theme="dark"] .map-shell{border-color:#3A4249}
+  :root[data-theme="dark"] .map-fab{border-color:#3A4249;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+  :root[data-theme="dark"] .map-fab:hover{background:#2A312F;border-color:var(--naver-line)}
+  :root[data-theme="dark"] .map-legend{background:rgba(30,35,39,.9);border-color:#3A4249}
+  :root[data-theme="dark"] .dir-field{background:#1E2226;border-color:#343C43}
+  :root[data-theme="dark"] .dir-field.on{background:#22302A;border-color:var(--accent)}
+  :root[data-theme="dark"] .dir-field:hover{border-color:#4A545C}
+  :root[data-theme="dark"] .dir-swap{background:#1E2226;border-color:#343C43}
+  :root[data-theme="dark"] .dir-quick button{background:#1E2226;border-color:#343C43}
+  :root[data-theme="dark"] .dir-plist{border-color:#343C43}
+  :root[data-theme="dark"] .dir-sum{background:#22302A}
+  :root[data-theme="dark"] .mk .lbl{color:#F2F6F3}
 </style>
 </head>
 <body>
@@ -469,8 +573,33 @@
         <span class="right" id="resNote"></span>
       </div>
       <div id="mapView" hidden>
+        <div class="dirbar" id="dirBar">
+          <div class="dir-top">
+            <div class="dir-fields">
+              <button class="dir-field" id="dirFromField" type="button" aria-label="출발지 고르기">
+                <i class="dir-dot a" aria-hidden="true"></i><span class="k">출발</span><span class="nm ph" id="dirFromTxt">출발지를 고르세요</span>
+              </button>
+              <button class="dir-field" id="dirToField" type="button" aria-label="도착지 고르기">
+                <i class="dir-dot b" aria-hidden="true"></i><span class="k">도착</span><span class="nm ph" id="dirToTxt">도착지를 고르세요</span>
+              </button>
+            </div>
+            <button class="dir-swap" id="dirSwap" type="button" aria-label="출발지와 도착지 바꾸기">⇅</button>
+          </div>
+          <div class="dir-sum" id="dirSum" hidden></div>
+          <div class="dir-modes" id="dirModes" hidden></div>
+          <div class="dir-clear" id="dirClearWrap" hidden><button type="button" id="dirClear">길찾기 지우기</button></div>
+          <div class="dir-pick" id="dirPick" hidden>
+            <input id="dirQ" type="search" inputmode="search" autocomplete="off" placeholder="맛집 이름·주소로 찾기" aria-label="길찾기 지점 찾기">
+            <div class="dir-quick" id="dirQuick"></div>
+            <ul class="dir-plist" id="dirList"></ul>
+          </div>
+        </div>
         <div class="map-shell">
           <div id="map" role="application" aria-label="맛집 지도"></div>
+          <div class="map-quick" id="mapQuick" hidden>
+            <button class="map-fab" id="homeBtn" type="button">🏠 집</button>
+            <button class="map-fab" id="workBtn" type="button">🏢 회사</button>
+          </div>
           <div class="map-tools">
             <button class="map-fab" id="locBtn" type="button">📍 내 위치</button>
             <button class="map-fab" id="fitBtn" type="button">⤢ 전체 보기</button>
@@ -787,6 +916,10 @@
         '<a class="map-btn nv" href="' + esc(naverHref(it)) + '" target="_blank" rel="noopener noreferrer">네이버 지도 열기 ↗</a>' +
         '<a class="map-btn gg" href="' + esc(googleHref(it)) + '" target="_blank" rel="noopener noreferrer">Google 지도 열기 ↗</a>' +
       '</div>' +
+      '<div class="d-dir">' +
+        '<button type="button" class="a" data-act="dir-from">🚩 여기서 출발</button>' +
+        '<button type="button" class="b" data-act="dir-to">🏁 여기로 도착</button>' +
+      '</div>' +
       '<div class="d-toggles">' +
         '<button class="tg fav' + (hasFav(it.id) ? ' on' : '') + '" type="button" data-act="fav">' + (hasFav(it.id) ? '♥ 찜한 곳' : '♡ 찜하기') + '</button>' +
         '<button class="tg vis' + (hasVis(it.id) ? ' on' : '') + '" type="button" data-act="vis">' + (hasVis(it.id) ? '✓ 가본 곳' : '✓ 가봤어요') + '</button>' +
@@ -890,10 +1023,31 @@
   function handleClick(e) {
     var a = e.target.closest('a[data-nav]');
     if (a) return; // let the browser open the map
+    var nearRow = e.target.closest('[data-near]');
+    if (nearRow) {
+      var ni = findItem(nearRow.getAttribute('data-near'));
+      if (ni) showDetail(ni, false);
+      return;
+    }
     var act = e.target.closest('[data-act]');
     if (act) {
       var actName = act.dataset.act;
       if (actName === 'close') { closeDetail(); return; }
+      if (actName === 'dir-from' || actName === 'dir-to' || actName === 'preset-from' || actName === 'preset-to') {
+        e.preventDefault(); e.stopPropagation();
+        var which = /-to$/.test(actName) ? 'to' : 'from';
+        var ep = null;
+        if (actName.indexOf('preset-') === 0) ep = epFromPreset(act.dataset.preset);
+        else {
+          var row0 = act.closest('li.row');
+          var iid = row0 ? row0.dataset.id : (S.cur && S.cur.id);
+          var it0 = iid ? findItem(iid) : null;
+          ep = it0 ? epFromItem(it0) : null;
+        }
+        if (!ep) { toast('좌표가 없어 길찾기를 할 수 없어요'); return; }
+        applyEndpoint(which, ep);
+        return;
+      }
       var row = act.closest('li.row');
       var id = row ? row.dataset.id : (S.cur && S.cur.id);
       if (!id) return;
@@ -1324,6 +1478,7 @@
       fitMapHeight();
       sizeMap();
       if (pendingFit) syncMap(true); else queueRender();
+      if (DIR.from && DIR.to) drawRoute();
     });
   }
 
@@ -1350,6 +1505,294 @@
         ? '위치 권한이 꺼져 있어요. 브라우저에서 위치를 허용해 주세요.'
         : '위치를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+
+  /* ================= 🧭 길찾기 · 🏠🏢 집/회사 프리셋 =================
+     집·회사 좌표는 places.enc.json 안에 암호화된 presets 로만 들어온다
+     (index.html 에는 주소도 좌표도 적지 않는다).
+     길찾기는 앱 안에서 두 지점을 잇는 직선과 거리만 보여 주고,
+     실제 경로는 네이버 지도 길찾기로 넘긴다. */
+  var PRESETS = {};                     // {home:{...}, work:{...}} — 복호화 후에만 채워진다
+  var DIR = { from: null, to: null };    // {kind,label,name,addr,lat,lon}
+  var routeObjs = [], presetMark = null, dirSlot = 'to';
+
+  function toRad(d) { return d * Math.PI / 180; }
+  function distM(a, b) {
+    var R = 6371000, dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+  }
+  function fmtDist(m) {
+    if (m == null || !isFinite(m)) return '';
+    if (m < 1000) return (Math.round(m / 10) * 10) + 'm';
+    return (m / 1000).toFixed(m < 10000 ? 1 : 0) + 'km';
+  }
+  var DIR8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+  function bearingText(a, b) {
+    var y = Math.sin(toRad(b.lon - a.lon)) * Math.cos(toRad(b.lat));
+    var x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
+      Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
+    var brg = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    return DIR8[Math.round(brg / 45) % 8];
+  }
+  /* 걸어서 걸리는 시간 — 시속 4km(분당 67m) 기준 어림값 */
+  function walkText(m) {
+    if (m == null || !isFinite(m)) return '';
+    var min = Math.round(m / 67);
+    if (min < 1) return '1분 안쪽';
+    if (min < 60) return '약 ' + min + '분';
+    var h = Math.floor(min / 60), r = min % 60;
+    return '약 ' + h + '시간' + (r ? ' ' + r + '분' : '');
+  }
+
+  function epFromPreset(key) {
+    var p = PRESETS[key];
+    if (!p) return null;
+    if (!isFinite(p.lat) || !isFinite(p.lon)) return null;
+    return { kind: 'preset', key: key, label: (p.icon || '') + ' ' + (p.label || key), name: p.name || p.label || key, addr: p.addr || '', lat: p.lat, lon: p.lon };
+  }
+  function epFromItem(it) {
+    var c = coordOf(it);
+    if (!c) return null;
+    return { kind: 'place', id: it.id, label: '🍽 ' + it.name, name: it.name, addr: it.addr || it.jibun || '', lat: c[0], lon: c[1] };
+  }
+  function epNow() { return { kind: 'now', label: '📍 현재 위치', name: '현재 위치', addr: '', lat: null, lon: null }; }
+
+  /* 현재 위치는 이 기기에서만 알 수 있다 — 권한이 있으면 좌표를 받아 온다 */
+  function resolveNow(cb) {
+    if (!navigator.geolocation) { toast('이 브라우저에서는 현재 위치를 쓸 수 없어요'); cb(false); return; }
+    toast('현재 위치를 확인하는 중…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      DIR.now = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      cb(true, pos.coords.latitude, pos.coords.longitude);
+    }, function () {
+      toast('현재 위치를 가져오지 못했어요. 위치 권한을 확인해 주세요.');
+      cb(false);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+
+  /* 네이버 지도 길찾기 주소 — 실제 브라우저에서 출발·도착이 채워진 채로 열리는 형식 */
+  function naverDirUrl(a, b, mode) {
+    var f = (a && a.lat != null && isFinite(a.lat))
+      ? (a.lon + ',' + a.lat + ',' + encodeURIComponent(a.name || a.label || '출발지') + ',,')
+      : '-';
+    var t = (b && b.lat != null && isFinite(b.lat))
+      ? (b.lon + ',' + b.lat + ',' + encodeURIComponent(b.name || b.label || '도착지') + ',,')
+      : '-';
+    return 'https://map.naver.com/p/directions/' + f + '/' + t + '/-/' + (mode || 'transit');
+  }
+
+  function renderDirBar() {
+    var fTxt = $('dirFromTxt'), tTxt = $('dirToTxt');
+    if (!fTxt || !tTxt) return;
+    var a = DIR.from, b = DIR.to;
+    fTxt.textContent = a ? a.label : '출발지를 고르세요';
+    tTxt.textContent = b ? b.label : '도착지를 고르세요';
+    fTxt.classList.toggle('ph', !a); tTxt.classList.toggle('ph', !b);
+    $('dirFromField').classList.toggle('on', dirSlot === 'from');
+    $('dirToField').classList.toggle('on', dirSlot === 'to');
+
+    var sum = $('dirSum'), modes = $('dirModes');
+    if (a && b) {
+      var m = (a.lat != null && b.lat != null && isFinite(a.lat) && isFinite(b.lat)) ? distM(a, b) : null;
+      var html = '<b>' + esc(a.label) + '</b> → <b>' + esc(b.label) + '</b>';
+      if (m != null) {
+        html += ' · 직선 <b>' + fmtDist(m) + '</b> · ' + bearingText(a, b) + ' 방향';
+        html += '<span class="note">걸어서 ' + walkText(m) + ' 거리예요. 실제 경로·시간은 아래 버튼으로 네이버 지도에서 확인하세요.</span>';
+      } else {
+        html += '<span class="note">현재 위치에서 출발하는 경로는 네이버 지도에서 확인하세요.</span>';
+      }
+      sum.innerHTML = html; sum.hidden = false;
+      modes.innerHTML =
+        '<a href="' + esc(naverDirUrl(a, b, 'transit')) + '" target="_blank" rel="noopener noreferrer" data-nav="1">🚇 대중교통</a>' +
+        '<a href="' + esc(naverDirUrl(a, b, 'car')) + '" target="_blank" rel="noopener noreferrer" data-nav="1">🚗 자동차</a>' +
+        '<a href="' + esc(naverDirUrl(a, b, 'walk')) + '" target="_blank" rel="noopener noreferrer" data-nav="1">🚶 도보</a>';
+      modes.hidden = false;
+      $('dirClearWrap').hidden = false;
+    } else {
+      sum.hidden = true; modes.hidden = true; $('dirClearWrap').hidden = true;
+    }
+  }
+
+  function clearRoute() {
+    for (var i = 0; i < routeObjs.length; i++) { try { routeObjs[i].setMap(null); } catch (e) {} }
+    routeObjs = [];
+  }
+  function drawRoute() {
+    if (!map || !naverLoaded()) return;
+    clearRoute();
+    var a = DIR.from, b = DIR.to;
+    if (!a || !b) return;
+    if (a.lat == null || b.lat == null || !isFinite(a.lat) || !isFinite(b.lat)) return;
+    var pa = [a.lat, a.lon], pb = [b.lat, b.lon];
+    try {
+      routeObjs.push(new naver.maps.Polyline({
+        map: map, path: [llOf(pa), llOf(pb)],
+        strokeColor: '#2FA36B', strokeOpacity: 0.92, strokeWeight: 4,
+        strokeStyle: 'shortdash', strokeLineCap: 'round'
+      }));
+      routeObjs.push(new naver.maps.Marker({
+        position: llOf(pa), map: map, zIndex: 420, clickable: false,
+        icon: { content: '<span class="rt a">A</span>', size: new naver.maps.Size(24, 24), anchor: new naver.maps.Point(12, 12) }
+      }));
+      routeObjs.push(new naver.maps.Marker({
+        position: llOf(pb), map: map, zIndex: 420, clickable: false,
+        icon: { content: '<span class="rt b">B</span>', size: new naver.maps.Size(24, 24), anchor: new naver.maps.Point(12, 12) }
+      }));
+    } catch (e) { return; }
+    fitTo([pa, pb]);
+  }
+
+  function applyEndpoint(which, ep) {
+    if (!ep) return;
+    if (ep.kind === 'now') {
+      resolveNow(function (ok, la, lo) {
+        if (!ok) return;
+        DIR[which] = { kind: 'now', label: '📍 현재 위치', name: '현재 위치', addr: '', lat: la, lon: lo };
+        afterEndpoint();
+      });
+      return;
+    }
+    DIR[which] = ep;
+    afterEndpoint();
+  }
+  function afterEndpoint() {
+    closeDirPick();
+    if (S.mode !== 'map') setMode('map');
+    renderDirBar();
+    whenMap(function () { drawRoute(); });
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      closeSheet();
+      var shell = document.querySelector('.map-shell');
+      if (shell) { try { window.scrollTo({ top: shell.getBoundingClientRect().top + window.pageYOffset - 8, behavior: 'smooth' }); } catch (e) {} }
+    }
+  }
+  /* 지도가 아직 없으면 준비될 때까지 잠깐 기다렸다가 실행 */
+  function whenMap(fn, tries) {
+    tries = tries || 0;
+    if (map && naverLoaded()) { fn(); return; }
+    if (tries > 40) return;
+    setTimeout(function () { whenMap(fn, tries + 1); }, 150);
+  }
+
+  /* ---------- 지점 고르기 ---------- */
+  function openDirPick(which) {
+    dirSlot = which;
+    renderDirBar();
+    $('dirPick').hidden = false;
+    $('dirQ').value = '';
+    renderDirQuick();
+    renderDirList('');
+    try { $('dirQ').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeDirPick() { var el = $('dirPick'); if (el) el.hidden = true; }
+
+  function renderDirQuick() {
+    var q = $('dirQuick');
+    if (!q) return;
+    var parts = [];
+    parts.push('<button type="button" data-quick="now">📍 현재 위치</button>');
+    if (PRESETS.home) parts.push('<button type="button" data-quick="home">🏠 집</button>');
+    if (PRESETS.work) parts.push('<button type="button" data-quick="work">🏢 회사</button>');
+    if (S.cur) parts.push('<button type="button" data-quick="cur">🧭 ' + esc(S.cur.name) + '</button>');
+    q.innerHTML = parts.join('');
+  }
+
+  function renderDirList(q) {
+    var ul = $('dirList');
+    if (!ul) return;
+    var tokens = (q || '').trim() ? (q || '').trim().split(/\s+/).map(norm).filter(Boolean) : [];
+    var arr = S.view.length ? S.view : S.uni;
+    var out = [], i, it, h, ok, t, seen = Object.create(null);
+    for (i = 0; i < arr.length && out.length < 20; i++) {
+      it = arr[i];
+      if (seen[it.id]) continue;
+      seen[it.id] = 1;
+      if (tokens.length) {
+        h = it._h || (it._h = norm([it.name, it.addr, it.jibun, it.sido, it.gu, it.dong, it.cat, it.folders.join(' '), it.memo].join(' ')));
+        ok = true;
+        for (t = 0; t < tokens.length; t++) { if (h.indexOf(tokens[t]) < 0) { ok = false; break; } }
+        if (!ok) continue;
+      }
+      out.push(it);
+    }
+    if (!out.length) { ul.innerHTML = '<li class="dir-empty2">찾는 곳이 없어요. 다른 이름으로 찾아보세요.</li>'; return; }
+    var other = dirSlot === 'from' ? DIR.to : DIR.from;
+    ul.innerHTML = out.map(function (it2) {
+      var c = coordOf(it2), d = '';
+      if (c && other && other.lat != null) d = fmtDist(distM({ lat: other.lat, lon: other.lon }, { lat: c[0], lon: c[1] }));
+      return '<li data-pick="' + esc(it2.id) + '"><span class="nm">' + esc(it2.name) + '</span>' +
+        '<span class="sub">' + esc(it2.gu || it2.sido || '') + '</span>' +
+        (d ? '<span class="d">' + d + '</span>' : '') + '</li>';
+    }).join('');
+  }
+
+  /* ---------- 🏠🏢 집·회사: 지도 이동 + 주변 맛집 ---------- */
+  function initPresetUI() {
+    var has = !!(PRESETS.home || PRESETS.work);
+    if ($('mapQuick')) $('mapQuick').hidden = !has;
+    if ($('homeBtn')) $('homeBtn').hidden = !PRESETS.home;
+    if ($('workBtn')) $('workBtn').hidden = !PRESETS.work;
+    renderDirBar();
+  }
+
+  function showPreset(key) {
+    var p = PRESETS[key];
+    if (!p) { toast('저장된 위치가 없어요'); return; }
+    if (S.mode !== 'map') setMode('map');
+    whenMap(function () { focusPreset(key); });
+  }
+
+  function focusPreset(key) {
+    var p = PRESETS[key];
+    if (!p || !map) return;
+    var ll = llOf([p.lat, p.lon]);
+    map.morph(ll, p.zoom || 15);
+    if (presetMark) { try { presetMark.setMap(null); } catch (e) {} presetMark = null; }
+    presetMark = new naver.maps.Marker({
+      position: ll, map: map, zIndex: 360, clickable: false,
+      icon: {
+        content: '<span class="pp">' + (p.icon || '') + ' ' + esc(p.label || '') + '</span>',
+        size: new naver.maps.Size(1, 1), anchor: new naver.maps.Point(0, 0)
+      }
+    });
+    var near = nearestPlaces(p, 6);
+    var html = nearHTML(key, p, near);
+    paneBody.innerHTML = html; $('paneEmpty').hidden = true;
+    sheetBody.innerHTML = html;
+    if (window.matchMedia('(max-width: 899px)').matches) openSheet();
+    toast((p.icon || '') + ' ' + (p.label || '') + ' 주변 맛집 ' + nf(near.length) + '곳');
+  }
+
+  function nearestPlaces(p, n) {
+    var src = S.view.length ? S.view : S.uni;
+    var seen = Object.create(null), arr = [], i, it, c;
+    for (i = 0; i < src.length; i++) {
+      it = src[i];
+      if (seen[it.id]) continue;
+      seen[it.id] = 1;
+      c = coordOf(it);
+      if (!c) continue;
+      arr.push({ it: it, d: distM({ lat: p.lat, lon: p.lon }, { lat: c[0], lon: c[1] }) });
+    }
+    arr.sort(function (a, b) { return a.d - b.d; });
+    return arr.slice(0, n);
+  }
+
+  function nearHTML(key, p, near) {
+    var rows = near.map(function (e) {
+      return '<li data-near="' + esc(e.it.id) + '"><span class="nm">' + esc(e.it.name) + '</span>' +
+        '<span class="cat">' + esc(e.it.cat || '') + '</span><span class="ds">' + fmtDist(e.d) + '</span></li>';
+    }).join('');
+    return '<div class="near-head"><h2>' + (p.icon || '') + ' ' + esc(p.label || '') + ' 주변 맛집</h2>' +
+      '<p>' + esc(p.addr || '') + (p.name ? ' · ' + esc(p.name) : '') + '</p></div>' +
+      '<div class="near-acts">' +
+        '<button type="button" class="a" data-act="preset-from" data-preset="' + esc(key) + '">🚩 여기서 출발</button>' +
+        '<button type="button" class="b" data-act="preset-to" data-preset="' + esc(key) + '">🏁 여기로 도착</button>' +
+      '</div>' +
+      (rows ? '<ul class="near-list">' + rows + '</ul>' : '<div class="near-foot">주변에 표시할 맛집이 없어요.</div>') +
+      '<div class="near-foot">가까운 순 ' + near.length + '곳 · 누르면 상세 정보가 열려요.<br>지도에서 바로 길찾기 출발·도착으로도 쓸 수 있어요.</div>';
   }
 
   /* ---------- wiring ---------- */
@@ -1382,6 +1825,44 @@
   });
   if ($('locBtn')) $('locBtn').addEventListener('click', goMyLocation);
   if ($('fitBtn')) $('fitBtn').addEventListener('click', function () { pendingFit = true; syncMap(true); });
+
+  /* ---------- 🧭 길찾기 바 · 🏠🏢 집/회사 버튼 ---------- */
+  if ($('homeBtn')) $('homeBtn').addEventListener('click', function () { showPreset('home'); });
+  if ($('workBtn')) $('workBtn').addEventListener('click', function () { showPreset('work'); });
+  if ($('dirFromField')) $('dirFromField').addEventListener('click', function () {
+    if ($('dirPick').hidden || dirSlot !== 'from') openDirPick('from'); else closeDirPick();
+  });
+  if ($('dirToField')) $('dirToField').addEventListener('click', function () {
+    if ($('dirPick').hidden || dirSlot !== 'to') openDirPick('to'); else closeDirPick();
+  });
+  if ($('dirSwap')) $('dirSwap').addEventListener('click', function () {
+    var t = DIR.from; DIR.from = DIR.to; DIR.to = t;
+    renderDirBar();
+    if (DIR.from && DIR.to) whenMap(drawRoute); else clearRoute();
+    if (!$('dirPick').hidden) { renderDirQuick(); renderDirList($('dirQ').value); }
+  });
+  if ($('dirClear')) $('dirClear').addEventListener('click', function () {
+    DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
+  });
+  if ($('dirQuick')) $('dirQuick').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-quick]');
+    if (!b) return;
+    var k = b.getAttribute('data-quick'), ep = null;
+    if (k === 'now') ep = epNow();
+    else if (k === 'cur') ep = S.cur ? epFromItem(S.cur) : null;
+    else ep = epFromPreset(k);
+    if (!ep) { toast('쓸 수 있는 위치가 없어요'); return; }
+    applyEndpoint(dirSlot, ep);
+  });
+  if ($('dirList')) $('dirList').addEventListener('click', function (e) {
+    var li = e.target.closest('[data-pick]');
+    if (!li) return;
+    var it = findItem(li.getAttribute('data-pick'));
+    var ep = it ? epFromItem(it) : null;
+    if (!ep) { toast('좌표가 없어 길찾기를 할 수 없어요'); return; }
+    applyEndpoint(dirSlot, ep);
+  });
+  if ($('dirQ')) $('dirQ').addEventListener('input', function () { renderDirList(this.value); });
   window.addEventListener('resize', function () {
     if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); }
   });
@@ -1441,6 +1922,18 @@
   }
   syncThemeColor();
   if (window.matchMedia) {
+    /* 휴대폰이 다크 모드로 바뀌면 앱도 따라간다 — 단, 사용자가 직접 고른 테마가 있으면 그대로 둔다 */
+    var mqTheme = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSystemTheme = function (e) {
+      var saved = null;
+      try { saved = localStorage.getItem(LSK.theme) || localStorage.getItem('foodmap.theme'); } catch (err) {}
+      if (saved === 'dark' || saved === 'light') return;
+      document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      syncThemeColor(); syncMapTheme(); queueRender();
+    };
+    if (mqTheme.addEventListener) mqTheme.addEventListener('change', onSystemTheme);
+    else if (mqTheme.addListener) mqTheme.addListener(onSystemTheme);
+
     var mq = window.matchMedia('(max-width: 899px)');
     var onMq = function (e) { if (!e.matches) closeSheet(); };
     if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
@@ -1603,10 +2096,12 @@
   function boot(data) {
     S.meta = data;
     S.raw = data.places || [];
+    PRESETS = (data && data.presets) || {};
     build();
     restorePrefs();
     populate();
     S.ready = true;
+    initPresetUI();
     refresh(true);
     lockError('');
     document.documentElement.setAttribute('data-locked', '0');
