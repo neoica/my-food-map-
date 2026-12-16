@@ -958,7 +958,7 @@
     if (S.mode === 'map' && tryEnsure()) { sizeMap(); if (pendingFit) syncMap(true); else queueRender(); }
   });
 
-  function sizeMap() { if (map) { try { map.autoResize(); } catch (e) {} } }
+  function sizeMap() { fitMapHeight(); if (map) { try { map.autoResize(); } catch (e) {} } }
 
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */
   function fitMapHeight() {
