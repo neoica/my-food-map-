@@ -333,7 +333,7 @@
   .map-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500;background:var(--card);
     border:1px solid var(--line);border-radius:999px;padding:12px 18px;font-size:13px;color:var(--muted);
     box-shadow:var(--shadow);text-align:center;max-width:80%}
-  .map-legend{position:absolute;left:10px;bottom:42px;z-index:500;display:none;gap:12px;align-items:center;
+  .map-legend{position:absolute;left:10px;top:10px;z-index:500;display:none;gap:12px;align-items:center;
     background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:999px;
     padding:6px 12px;font-size:11.5px;font-weight:700;color:var(--muted);box-shadow:0 3px 12px rgba(32,48,40,.12)}
   @media (min-width:700px){ .map-legend{display:flex} }
@@ -374,6 +374,8 @@
     box-shadow:0 3px 12px rgba(32,48,40,.22),0 0 0 3px var(--cluster-ring)}
   .me-pin{display:block;width:16px;height:16px;border-radius:50%;background:#4E8FD8;border:3px solid #fff;
     box-shadow:0 0 0 6px rgba(78,143,216,.22)}
+  /* 다크 모드에서 네이버 지도 저작권 표시가 어두운 지도에 묻히지 않게 */
+  #map.map-dark span[style*="rgb(68, 68, 68)"]{color:#CBD4CE!important}
   /* 네이버 지도 기본 컨트롤(줌·로고)을 앱의 파스텔 카드 톤에 맞춤 */
   #map .naver-map-controls .control-zoom{box-shadow:0 3px 14px rgba(32,48,40,.16)!important;border-radius:12px!important;overflow:hidden}
   #map .naver-map-controls .control-zoom button{background:var(--card)!important;color:var(--text)!important;border:0!important}
