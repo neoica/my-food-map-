@@ -324,7 +324,7 @@
      brightness 1.7 로 반전된 바탕을 #2d 수준까지 들어올리고,
      contrast .72 로 대비를 눌러 글자는 밝게(≈#d8) 살린다. */
   #map.map-dark img[src*="nrbe.pstatic.net"],
-  #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.8)}
+  #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.6)}
   @media (max-width:899px){ .map-shell{height:calc(100svh - 250px);min-height:380px} }
   .map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
   .map-fab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 13px;
@@ -1711,7 +1711,23 @@
     if (S.mode !== 'map') setMode('map');
     if (window.matchMedia('(max-width: 899px)').matches) closeSheet();
     renderDirBar();
+    showEndpointDetail();
     whenMap(function () { drawRoute(); ensureMapVisible(); });
+  }
+  /* 도착지(또는 출발지)로 맛집을 골랐으면 오른쪽 패널에 그 가게 상세를 보여 준다 */
+  function showEndpointDetail() {
+    var ep = DIR.to && DIR.to.kind === 'place' ? DIR.to : (DIR.from && DIR.from.kind === 'place' ? DIR.from : null);
+    if (!ep || !ep.id) return;
+    var it = findItem(ep.id);
+    if (!it) return;
+    S.cur = it;
+    paneBody.innerHTML = detailHTML(it);
+    $('paneEmpty').hidden = true;
+    sheetBody.innerHTML = detailHTML(it);
+    Array.prototype.forEach.call(list.children, function (li) {
+      li.classList.toggle('active', li.dataset.id === it.id);
+    });
+    if (S.mode === 'map') queueRender();
   }
   /* 지도가 화면 밖으로 넘어가 있으면 지도가 보이도록 스크롤한다 */
   function ensureMapVisible() {
