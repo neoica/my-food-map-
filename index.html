@@ -1120,12 +1120,16 @@
   function fitMapHeight() {
     var shell = document.querySelector('.map-shell');
     if (!shell) return;
+    var r = shell.getBoundingClientRect();
     if (window.matchMedia('(max-width: 899px)').matches) {
-      var top = shell.getBoundingClientRect().top + (window.pageYOffset || 0);
+      var top = r.top + (window.pageYOffset || 0);
       var h = Math.round(window.innerHeight - top - 10);
       shell.style.height = Math.max(300, h) + 'px';
     } else {
-      shell.style.height = '';
+      /* 길찾기 바가 열리면 지도가 화면 아래로 넘치지 않도록 남은 높이에 맞춘다 */
+      var want = Math.min(window.innerHeight * 0.64, 660);
+      var avail = Math.round(window.innerHeight - r.top - 16);
+      shell.style.height = Math.max(360, Math.min(want, avail)) + 'px';
     }
   }
 
@@ -1526,7 +1530,7 @@
   function fmtDist(m) {
     if (m == null || !isFinite(m)) return '';
     if (m < 1000) return (Math.round(m / 10) * 10) + 'm';
-    return (m / 1000).toFixed(m < 10000 ? 1 : 0) + 'km';
+    return (m / 1000).toFixed(m < 100000 ? 1 : 0) + 'km';
   }
   var DIR8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
   function bearingText(a, b) {
@@ -1613,6 +1617,8 @@
     } else {
       sum.hidden = true; modes.hidden = true; $('dirClearWrap').hidden = true;
     }
+    /* 바 높이가 달라졌으니 지도 높이를 다시 맞춘다 */
+    if (S.mode === 'map' && map) setTimeout(function () { fitMapHeight(); sizeMap(); }, 0);
   }
 
   function clearRoute() {
@@ -1660,12 +1666,17 @@
   function afterEndpoint() {
     closeDirPick();
     if (S.mode !== 'map') setMode('map');
+    if (window.matchMedia('(max-width: 899px)').matches) closeSheet();
     renderDirBar();
-    whenMap(function () { drawRoute(); });
-    if (window.matchMedia('(max-width: 899px)').matches) {
-      closeSheet();
-      var shell = document.querySelector('.map-shell');
-      if (shell) { try { window.scrollTo({ top: shell.getBoundingClientRect().top + window.pageYOffset - 8, behavior: 'smooth' }); } catch (e) {} }
+    whenMap(function () { drawRoute(); ensureMapVisible(); });
+  }
+  /* 지도가 화면 밖으로 넘어가 있으면 지도가 보이도록 스크롤한다 */
+  function ensureMapVisible() {
+    var shell = document.querySelector('.map-shell');
+    if (!shell) return;
+    var r = shell.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight + 4) {
+      try { window.scrollTo({ top: r.top + (window.pageYOffset || 0) - 8, behavior: 'smooth' }); } catch (e) {}
     }
   }
   /* 지도가 아직 없으면 준비될 때까지 잠깐 기다렸다가 실행 */
@@ -1762,6 +1773,7 @@
     paneBody.innerHTML = html; $('paneEmpty').hidden = true;
     sheetBody.innerHTML = html;
     if (window.matchMedia('(max-width: 899px)').matches) openSheet();
+    else ensureMapVisible();
     toast((p.icon || '') + ' ' + (p.label || '') + ' 주변 맛집 ' + nf(near.length) + '곳');
   }
 
