@@ -1219,8 +1219,9 @@
       return;
     }
     /* fitBounds는 지도 내부 크기를 다르게 보는 경우가 있어(너무 넓게 잡힘)
-       지금 화면 크기로 배율을 직접 계산해 morph한다. */
-    var z = Math.floor(zoomFor(minLat, maxLat, minLng, maxLng, W, H));
+       지금 화면 크기로 배율을 직접 계산해 morph한다. 네이버 배율은 타일 배율보다
+       한 단계 무디게 보여 -0.25 보정 후 반올림한다. */
+    var z = Math.round(zoomFor(minLat, maxLat, minLng, maxLng, W, H) - 0.25);
     z = Math.max(5, Math.min(16, z));
     map.morph(llOf([(minLat + maxLat) / 2, (minLng + maxLng) / 2]), z);
   }
