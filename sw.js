@@ -23,7 +23,10 @@ const SHELL = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())
+    Promise.race([
+      caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {}),
+      new Promise((r) => setTimeout(r, 20000))   // 느린 회선에서도 설치는 끝나게
+    ]).then(() => self.skipWaiting())
   );
 });
 
