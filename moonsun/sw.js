@@ -1,5 +1,5 @@
 /* 문썬 맛집지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터)
-   스코프: /my-food-map-/moonsun/ · 캐시 이름 moonsun-v2 (내 맛집 지도 foodmap-v* 와 분리).
+   스코프: /my-food-map-/moonsun/ · 캐시 이름 moonsun-v3 (내 맛집 지도 foodmap-v* 와 분리).
    같은 출처라 캐시 저장소를 함께 쓰므로, activate 에서는 moonsun- 캐시만 정리한다. */
 const VERSION = 'moonsun-v3';
 const SHELL = [
