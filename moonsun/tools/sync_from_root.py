@@ -58,10 +58,10 @@ REPLACEMENTS = [
     ('          <div><span>폴더</span><b id="sFolders">—</b></div>',
      '          <div><span>분류</span><b id="sFolders">—</b></div>', 1),
     # --- localStorage 키 분리 ---
-    ("  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1' };",
+    ("  var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };",
      "  /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.\n"
-     "     (잠금 해제 키 foodmap.key.v1 은 같은 salt·비밀번호라 일부러 공용 — 아래 LSK_KEY 참고) */\n"
-     "  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1' };", 1),
+     "     (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */\n"
+     "  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };", 1),
     ("  var CUSTOM_KEY = 'foodmap.custom_places.v1';",
      "  var CUSTOM_KEY = 'moonsun.custom_places.v1';", 1),
     # --- 상세 패널 라벨 ---

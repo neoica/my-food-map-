@@ -900,8 +900,8 @@
   'use strict';
 
   /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.
-     (잠금 해제 키 foodmap.key.v1 은 같은 salt·비밀번호라 일부러 공용 — 아래 LSK_KEY 참고) */
-  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1' };
+     (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */
+  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'moonsun.custom_places.v1';
   var PAGE = 40;
 
@@ -1487,9 +1487,9 @@
     if (S.mode === 'map') syncMap(false);
   }
 
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1600);
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, ms || 1600);
   }
 
   function copyText(txt) {
@@ -1619,7 +1619,46 @@
   /* ---------- ⛶ 화면 가득 크게 보기 (전체화면) ----------
      헤더·검색·탭·필터를 감추고 지도를 뷰포트 전체(100dvh × 100vw)로 펼친다.
      버튼·ESC·브라우저 뒤로가기 어느 쪽으로도 원래 화면으로 돌아온다. */
-  var bigOn = false, bigPushed = false;
+  var bigOn = false, bigPushed = false, histInternal = false;
+
+  /* ---------- ⬅ 뒤로가기 두 번으로 종료 (기본 화면일 때만) ----------
+     잠금 해제 후 히스토리에 가드 항목을 하나 쌓아 둔다. 뒤로가기가 들어오면
+     · 크게 보기·모달·하단 시트·길찾기 고르기/경로가 열려 있으면 그것만 먼저 닫고,
+     · 기본 화면이면 "한 번 더 뒤로가기를 누르면 종료됩니다" 안내를 2.3초 띄우고
+       history.pushState 로 막아 둔다. 안내 중 한 번 더 뒤로가기를 누르면 가드를 풀고
+       history.back() 으로 실제로 빠져나간다. */
+  var EXIT_CONFIRM_MS = 2300;
+  var exitConfirmUntil = 0, exitConfirmTimer = null;
+
+  function pushGuardState() {
+    try { history.pushState({ fmGuard: 1 }, ''); } catch (e) {}
+  }
+  function resetExitConfirm() {
+    exitConfirmUntil = 0;
+    if (exitConfirmTimer) { clearTimeout(exitConfirmTimer); exitConfirmTimer = null; }
+  }
+  function internalHistoryBack() {
+    histInternal = true;
+    setTimeout(function () { histInternal = false; }, 600);
+    try { history.back(); } catch (e) { histInternal = false; }
+  }
+  function initExitHistory() {
+    /* 새로고침으로 이미 가드 항목에 서 있으면 그대로 쓴다(가드가 두 개 쌓이지 않게).
+       크게 보기 상태에서 새로고침된 경우에는 그 아래 가드 항목으로 돌아간다. */
+    var st = history.state || {};
+    if (st.fmGuard) return;
+    if (st.big) { internalHistoryBack(); return; }
+    pushGuardState();
+  }
+  function closeOverlaysForBack() {
+    var am = $('addModal');
+    if (am && !am.hidden) { closeAddModal(); return true; }
+    var dp = $('dirPick');
+    if (dp && !dp.hidden) { closeDirPick(); return true; }
+    var sh = $('sheet');
+    if (sh && sh.classList.contains('open')) { closeDetail(); return true; }
+    return false;
+  }
 
   function setBig(on) {
     if (on === bigOn) return;
@@ -1652,13 +1691,50 @@
   function exitBig() {
     if (!bigOn) return;
     setBig(false);
-    if (bigPushed) { bigPushed = false; try { history.back(); } catch (e) {} }
+    if (bigPushed) { bigPushed = false; internalHistoryBack(); }
   }
   function toggleBig() { if (bigOn) exitBig(); else enterBig(); }
   window.addEventListener('popstate', function (ev) {
-    var want = !!(ev.state && ev.state.big);
-    if (want && !bigOn) { bigPushed = true; setBig(true); }
-    else if (!want && bigOn) { bigPushed = false; setBig(false); }
+    if (histInternal) { histInternal = false; return; }
+    var st = ev.state || {};
+    var wantBig = !!st.big;
+
+    /* 앞으로 가기로 크게 보기 화면 복원 */
+    if (wantBig && !bigOn) { bigPushed = true; setBig(true); return; }
+
+    if (bigOn) {
+      if (wantBig) return;
+      /* 크게 보기 중 뒤로가기 — 위에 열린 모달·시트·지점 고르기가 있으면 먼저 닫는다 */
+      if (closeOverlaysForBack()) {
+        try { history.pushState({ big: 1 }, ''); bigPushed = true; }
+        catch (e) { bigPushed = false; }
+        return;
+      }
+      bigPushed = false;
+      setBig(false);
+      return;
+    }
+
+    /* 기본 화면에서 뒤로가기 — 열려 있는 모달·시트·길찾기를 먼저 닫는다 */
+    if (closeOverlaysForBack()) { resetExitConfirm(); pushGuardState(); return; }
+    if (DIR && (DIR.from || DIR.to)) {
+      DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
+      resetExitConfirm();
+      pushGuardState();
+      return;
+    }
+
+    /* 기본 화면 — 한 번 더 눌러야 실제로 종료 */
+    if (exitConfirmUntil && Date.now() <= exitConfirmUntil) {
+      resetExitConfirm();
+      try { history.back(); } catch (e) {}
+      return;
+    }
+    exitConfirmUntil = Date.now() + EXIT_CONFIRM_MS;
+    clearTimeout(exitConfirmTimer);
+    exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; }, EXIT_CONFIRM_MS);
+    toast('한 번 더 뒤로가기를 누르면 종료됩니다', EXIT_CONFIRM_MS);
+    pushGuardState();
   });
 
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */
@@ -1738,11 +1814,31 @@
     return true;
   }
 
+  /* ---------- 📍 마지막 내 위치 캐시 · 빠른 측위 ----------
+     잠금 해제 직후에는 지난번에 확인한 위치를 곧바로 써서 기다림 없이 지도를 열고,
+     동시에 기지국·와이파이 기반(고정밀 아님) 측위로 1초 안팎에 현재 위치로 맞춘 뒤,
+     백그라운드 고정밀 측위가 오면 마커만 조용히 보정한다. */
+  var LOC_MAX_AGE = 7 * 24 * 60 * 60 * 1000;   /* 일주일 지난 위치는 쓰지 않는다 */
+
+  function loadLastLoc() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LSK.loc) || 'null');
+      if (!v || typeof v !== 'object') return null;
+      var la = Number(v.lat), lo = Number(v.lon), t = Number(v.t || 0);
+      if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return null;
+      if (!t || Date.now() - t > LOC_MAX_AGE) return null;
+      return [la, lo];
+    } catch (e) { return null; }
+  }
+  function saveLastLoc(p) {
+    if (!p || !isFinite(p[0]) || !isFinite(p[1])) return;
+    try { localStorage.setItem(LSK.loc, JSON.stringify({ lat: p[0], lon: p[1], t: Date.now() })); } catch (e) {}
+  }
+
   /* 첫 지도 진입에만 내 위치를 적용한다. 사용자가 집·회사·전체/직접 이동하면 자동 이동을 거둔다. */
   function applyPendingFit() {
     if (!map) return;
     if (pendingFit && autoLocEligible && myPos) {
-      autoLocEligible = false;
       pendingFit = false;
       lastFit = null;
       dropMeMarker(myPos);
@@ -1757,35 +1853,77 @@
     if (autoLocStarted) return;
     autoLocStarted = true;
     autoLocEligible = true;
-    if (!navigator.geolocation) { autoLocEligible = false; return; }
-    var settled = false;
+
+    /* (a) 마지막으로 확인한 내 위치가 있으면 기다리지 않고 바로 그 위치로 지도를 연다 */
+    var cached = loadLastLoc();
+    if (cached) {
+      myPos = cached;
+      if (S.mode === 'map') {
+        whenMap(function () {
+          if (!myPos || !autoLocEligible) return;
+          if (pendingFit) { pendingFit = false; lastFit = null; map.morph(llOf(myPos), 15); queueRender(); }
+          dropMeMarker(myPos);
+        });
+      }
+    }
+
+    if (!navigator.geolocation) {
+      if (!cached) autoLocEligible = false;
+      return;
+    }
+
+    var fastDone = false;
+    function applyFix(pos, precise) {
+      var la = pos && pos.coords && pos.coords.latitude;
+      var lo = pos && pos.coords && pos.coords.longitude;
+      if (!isFinite(la) || !isFinite(lo)) return false;
+      myPos = [la, lo];
+      saveLastLoc(myPos);
+      /* (c) 정밀 보정은 마커만 조용히 갱신한다. 다만 빠른 측위가 실패해 아직
+         캐시 위치(또는 전국 지도)에 머물러 있고 사용자가 지도를 움직이지 않았다면
+         그때만 시점을 현재 위치로 옮긴다. */
+      var center = autoLocEligible && (!precise || !fastDone);
+      if (S.mode === 'map') {
+        whenMap(function () {
+          if (!myPos) return;
+          dropMeMarker(myPos);
+          if (center && autoLocEligible) {
+            pendingFit = false; lastFit = null;
+            map.morph(llOf(myPos), 15);
+          }
+          queueRender();
+        });
+      }
+      return true;
+    }
+
+    /* (b) 기지국·와이파이 기반 빠른 측위 — 1초 안팎에 현재 위치로 맞춘다 */
     try {
       navigator.geolocation.getCurrentPosition(function (pos) {
-        if (settled) return;
-        settled = true;
-        var la = pos && pos.coords && pos.coords.latitude;
-        var lo = pos && pos.coords && pos.coords.longitude;
-        if (!isFinite(la) || !isFinite(lo)) { autoLocEligible = false; return; }
-        myPos = [la, lo];
-        if (S.mode === 'map' && autoLocEligible) {
-          pendingFit = false;
-          lastFit = null;
-          whenMap(function () {
-            if (S.mode !== 'map' || !myPos || !autoLocEligible) return;
-            autoLocEligible = false;
-            dropMeMarker(myPos);
-            map.morph(llOf(myPos), 15);
-            queueRender();
-          });
-        }
+        fastDone = applyFix(pos, false);
+        /* (c) 백그라운드에서 고정밀 측위로 조용히 보정 */
+        try {
+          navigator.geolocation.getCurrentPosition(function (pos2) {
+            applyFix(pos2, true);
+          }, function () {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+        } catch (e) {}
       }, function () {
-        if (!settled) { settled = true; autoLocEligible = false; }
-      }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 });
-    } catch (e) { autoLocEligible = false; }
+        /* 빠른 측위 실패 → 바로 고정밀 측위로 한 번 더 시도 */
+        try {
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            applyFix(pos, true);
+          }, function () {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+        } catch (e) {}
+      }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 3500 });
+    } catch (e) {}
   }
   function dropMeMarker(p) {
     if (!map || !naverLoaded() || !p) return;
-    if (meMark) { try { meMark.setMap(null); } catch (e) {} meMark = null; }
+    if (meMark) {
+      try { meMark.setPosition(llOf(p)); return; } catch (e) {}
+      try { meMark.setMap(null); } catch (e) {}
+      meMark = null;
+    }
     meMark = new naver.maps.Marker({
       position: llOf(p), map: map, clickable: false, zIndex: 300,
       icon: { content: '<span class="me-pin"></span>', size: new naver.maps.Size(16, 16), anchor: new naver.maps.Point(8, 8) }
@@ -2113,7 +2251,7 @@
       done();
       if (!map) return;
       var p = [pos.coords.latitude, pos.coords.longitude];
-      myPos = p;
+      myPos = p; saveLastLoc(p);
       pendingFit = false; lastFit = null;
       dropMeMarker(p);
       map.morph(llOf(p), 15);
@@ -2184,6 +2322,7 @@
     toast('현재 위치를 확인하는 중…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       DIR.now = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      saveLastLoc([pos.coords.latitude, pos.coords.longitude]);
       cb(true, pos.coords.latitude, pos.coords.longitude);
     }, function () {
       toast('현재 위치를 가져오지 못했어요. 위치 권한을 확인해 주세요.');
@@ -3017,6 +3156,7 @@
     refresh(true);
     lockError('');
     document.documentElement.setAttribute('data-locked', '0');
+    initExitHistory();
     if (S.mode === 'map') setMode('map');
     startAutoLocation();
   }
