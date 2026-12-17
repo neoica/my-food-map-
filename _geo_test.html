@@ -898,8 +898,12 @@
 <script>
 /* 임시 검증 전용 — 라이브 index.html 복사본에 측위 지연 시뮬레이션과 타이밍 기록만 덧붙임 */
 (function () {
+  var Q = new URLSearchParams(location.search);
+  var FAST_DELAY = Number(Q.get('fast') || 600);
+  var PRECISE_DELAY = Number(Q.get('precise') || 1800);
   window.__geoLog = [];
   window.__t0 = performance.now();
+  var last = '';
   function log(k, extra) {
     var o = { k: k, t: Math.round(performance.now() - window.__t0) };
     if (extra) for (var p in extra) o[p] = extra[p];
@@ -910,7 +914,7 @@
     localStorage.setItem('foodmap.last_loc.v1', JSON.stringify({ lat: 37.4130, lon: 126.8840, t: Date.now() - 600000 }));
     localStorage.setItem('foodmap.view.v1', 'map');
   } catch (e) { log('seedFail', { e: String(e) }); }
-  /* (b) 빠른 측위(0.6초) → 서초 집 근처 / (c) 정밀 측위(1.8초) → 살짝 이동 */
+  /* (b) 빠른 측위 → 서초 집 근처 / (c) 정밀 측위 → 살짝 이동 */
   var FAST = { lat: 37.4870, lon: 127.0275 };
   var PRECISE = { lat: 37.4865, lon: 127.0310 };
   var g = navigator.geolocation;
@@ -923,18 +927,22 @@
           setTimeout(function () {
             log('preciseCb');
             ok({ coords: { latitude: PRECISE.lat, longitude: PRECISE.lon, accuracy: 12 }, timestamp: Date.now() });
-          }, 1800);
+          }, PRECISE_DELAY);
         } else {
           setTimeout(function () {
             log('fastCb');
             ok({ coords: { latitude: FAST.lat, longitude: FAST.lon, accuracy: 350 }, timestamp: Date.now() });
-          }, 600);
+          }, FAST_DELAY);
         }
       };
     } catch (e) { log('patchFail', { e: String(e) }); }
   } else { log('noGeoApi'); }
-  var last = '';
+  var unlockedLogged = false;
   setInterval(function () {
+    if (!unlockedLogged && document.documentElement.getAttribute('data-locked') === '0') {
+      unlockedLogged = true;
+      log('unlocked');
+    }
     var el = document.querySelector('.me-pin');
     var map = document.getElementById('map');
     if (!el || !map) return;
@@ -942,13 +950,12 @@
     if (!r.width) return;
     var dx = Math.round((r.left + r.width / 2) - (m.left + m.width / 2));
     var dy = Math.round((r.top + r.height / 2) - (m.top + m.height / 2));
-    var tr = (el.parentElement && el.parentElement.style) ? el.parentElement.style.transform : '';
-    var key = tr + '|' + dx + ',' + dy;
+    var key = dx + ',' + dy;
     if (key !== last) {
       last = key;
-      log('marker', { dx: dx, dy: dy, tr: tr });
+      log('marker', { dx: dx, dy: dy });
     }
-  }, 30);
+  }, 25);
 })();
 </script>
 
