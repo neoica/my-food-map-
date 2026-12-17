@@ -1663,23 +1663,12 @@
          있을 때만 부르고(아래 pushGuardState·ensureUAGuard) popstate 핸들러 안에서는 절대 부르지 않는다. */
   var CW = ('CloseWatcher' in window);   /* CloseWatcher 경로를 쓸 수 있는 브라우저인지 */
   var exitWatcher = null;                /* 지금 무장돼 있는 CloseWatcher (최대 1개) */
-  var EXIT_CONFIRM_MS = 10000;   /* [TEMP DEBUG] 확인용 10초 — 최종 빌드에서 2500 으로 되돌린다 */
+  var EXIT_CONFIRM_MS = 2500;
   var exitConfirmUntil = 0, exitConfirmTimer = null;
   var exitGuardOn = false;    /* 잠금 해제 뒤 가드가 켜졌는지 */
   var sawGesture = false;     /* 화면 조작이 한 번이라도 있었는지 */
   var exitExiting = false;    /* 종료 확인을 받고 실제로 빠져나가는 중인지 */
   var exitExitTimer = null;
-  /* [TEMP DEBUG] CloseWatcher 경로 상태 확인용 — 확인 뒤 삭제한다 */
-  var cwLog = [];
-  function cwLogAdd(s) { try { cwLog.push((Date.now() % 100000) + ' ' + s); if (cwLog.length > 60) cwLog.shift(); } catch (e) {} }
-  window.__fmExitDbg = function () {
-    return {
-      cw: CW, watcher: exitWatcher ? (exitWatcher.state !== undefined ? String(exitWatcher.state) : 'obj') : null,
-      guard: exitGuardOn, banner: exitBannerOpen(), exiting: exitExiting,
-      act: !!(navigator.userActivation && navigator.userActivation.hasBeenActive),
-      hist: history.state, len: history.length, log: cwLog.slice()
-    };
-  };
 
   /* 브라우저가 이 문서를 '사용자 조작이 있었다'고 보는지.
      안드로이드 Chrome(특히 홈 화면 앱)의 History Manipulation Intervention 은 문서가
@@ -1720,7 +1709,6 @@
       /* ESC 는 CloseWatcher 의 close 요청과 겹치므로 무장 신호로 쓰지 않는다 */
       if (e && e.key === 'Escape') return;
       sawGesture = true;
-      cwLogAdd('gesture:' + (e ? e.type : '?'));
       /* CloseWatcher 경로에서는 조작이 있을 때 watcher 를 다시 무장한다
          (배너가 떠 있는 동안이거나 이미 무장돼 있으면 armExitWatcher 가 알아서 거른다) */
       if (CW) armExitWatcher(); else ensureUAGuard();
@@ -1774,14 +1762,10 @@
      · 배너가 떠 있는 동안에는 절대 무장하지 않는다 — 두 번째 뒤로가기가 앱을 닫아야 하므로.
      · 이미 무장된 watcher 가 있으면 또 만들지 않는다(하나만 유지). */
   function armExitWatcher() {
-    if (!CW || !exitGuardOn || exitWatcher || exitExiting || exitBannerOpen()) {
-      cwLogAdd('arm:block cw' + CW + ' guard' + exitGuardOn + ' w' + (exitWatcher ? 1 : 0) + ' ex' + exitExiting + ' ban' + exitBannerOpen());
-      return;
-    }
+    if (!CW || !exitGuardOn || exitWatcher || exitExiting || exitBannerOpen()) return;
     try {
       var w = new CloseWatcher();
       exitWatcher = w;
-      cwLogAdd('arm:ok');
       w.addEventListener('close', onExitWatcherClose);
       /* cancel 에서는 아무것도 하지 않는다(preventDefault 금지).
          조작 없이 만든 watcher 는 cancel 없이 close 로만 오고, cancel 을 막으면 close 가 오지 않아
@@ -1789,7 +1773,6 @@
     } catch (e) {
       /* CloseWatcher 를 만들 수 없는 환경이면 예전(v20) popstate 가드로 물러난다 */
       CW = false; exitWatcher = null;
-      cwLogAdd('arm:throw ' + (e && e.name));
       ensureUAGuard();
     }
   }
@@ -1802,13 +1785,13 @@
   /* 뒤로가기(= watcher 의 close)가 들어왔을 때 — 열려 있는 화면 하나만 닫고, 기본 화면이면 종료 확인 배너만 띄운다. */
   function onExitWatcherClose() {
     exitWatcher = null;
-    cwLogAdd('close');
     if (closeOverlaysForBack()) { resetExitConfirm(); cwRearm(); return; }
     if (shiftDirOrRoute()) { resetExitConfirm(); cwRearm(); return; }
     if (bigOn) { exitBig(); resetExitConfirm(); cwRearm(); return; }
     /* 기본 화면 — 배너만 띄우고 새 watcher 는 만들지 않는다:
-       이 2.5초 안의 두 번째 뒤로가기는 활성 watcher 가 없어 안드로이드가 앱을 그대로 닫는다. */
-    if (exitBannerOpen()) { resetExitConfirm(); leaveApp(); return; }
+       이 2.5초 안의 두 번째 뒤로가기는 활성 watcher 가 없어 안드로이드가 앱을 그대로 닫는다.
+       (배너가 이미 떠 있을 때 close 가 또 오는 것은 watcher 가 겹쳐 함께 닫힌 경우뿐이므로,
+        바로 종료하지 않고 배너를 다시 띄운다 — 한 번 누른 뒤로가기로 앱이 닫히면 안 되니까.) */
     beginExitConfirm();
   }
   function internalHistoryBack() {
@@ -1818,7 +1801,6 @@
   }
   function initExitHistory() {
     exitGuardOn = true;
-    cwLogAdd('init');
     watchFirstGesture();
     if (CW) {
       /* (A) CloseWatcher 경로 — history 가드는 아예 쓰지 않는다.
@@ -1926,8 +1908,12 @@
   });
 
   /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
+  /* bfcache 로 돌아왔을 때 — 그새 사라졌을 수 있는 watcher 를 한 개 다시 무장한다 */
   window.addEventListener('pageshow', function (ev) {
-    if (ev.persisted) { exitExiting = false; resetExitConfirm(); }
+    if (!ev.persisted) return;
+    exitExiting = false;
+    resetExitConfirm();
+    if (CW) { exitWatcher = null; armExitWatcher(); } else ensureUAGuard();
   });
 
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */

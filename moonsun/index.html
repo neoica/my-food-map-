@@ -1791,8 +1791,9 @@
     if (shiftDirOrRoute()) { resetExitConfirm(); cwRearm(); return; }
     if (bigOn) { exitBig(); resetExitConfirm(); cwRearm(); return; }
     /* 기본 화면 — 배너만 띄우고 새 watcher 는 만들지 않는다:
-       이 2.5초 안의 두 번째 뒤로가기는 활성 watcher 가 없어 안드로이드가 앱을 그대로 닫는다. */
-    if (exitBannerOpen()) { resetExitConfirm(); leaveApp(); return; }
+       이 2.5초 안의 두 번째 뒤로가기는 활성 watcher 가 없어 안드로이드가 앱을 그대로 닫는다.
+       (배너가 이미 떠 있을 때 close 가 또 오는 것은 watcher 가 겹쳐 함께 닫힌 경우뿐이므로,
+        바로 종료하지 않고 배너를 다시 띄운다 — 한 번 누른 뒤로가기로 앱이 닫히면 안 되니까.) */
     beginExitConfirm();
   }
   function internalHistoryBack() {
@@ -1909,8 +1910,12 @@
   });
 
   /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
+  /* bfcache 로 돌아왔을 때 — 그새 사라졌을 수 있는 watcher 를 한 개 다시 무장한다 */
   window.addEventListener('pageshow', function (ev) {
-    if (ev.persisted) { exitExiting = false; resetExitConfirm(); }
+    if (!ev.persisted) return;
+    exitExiting = false;
+    resetExitConfirm();
+    if (CW) { exitWatcher = null; armExitWatcher(); } else ensureUAGuard();
   });
 
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */
