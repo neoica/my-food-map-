@@ -14,7 +14,7 @@
 - **기본 순서** — `자주 간 순`(블로그 후기 글 수 많은 순). 원본 places 순서 그대로입니다.
 - **localStorage** — 이 앱의 기기 저장값은 모두 `moonsun.` 접두사(`moonsun.fav.v1`, `moonsun.vis.v1`, `moonsun.theme.v1`, `moonsun.tab.v1`, `moonsun.sort.v1`, `moonsun.dedupe.v1`, `moonsun.view.v1`, `moonsun.tags.v1`, `moonsun.custom_places.v1`)로 `내 맛집 지도`와 섞이지 않습니다. 단, 마지막 내 위치 `foodmap.last_loc.v1`은 같은 기기·같은 위치라 두 지도가 같이 씁니다.
 - **잠금 해제 키는 공용** — `places.enc.json`은 `내 맛집 지도`와 같은 salt·같은 비밀번호(`FOOD_MAP_PIN`)·같은 PBKDF2 20만 회로 암호화합니다. 그래서 파생 키가 같고, `localStorage`의 `foodmap.key.v1`("이 기기에서 잠금 해제 유지")을 두 앱이 함께 씁니다. 한 번 풀면 두 앱 모두 비밀번호를 다시 묻지 않고, 🔒 버튼을 누르면 그 기기에서 두 앱 모두 잠깁니다.
-- **서비스 워커** — `sw.js` 스코프는 `/my-food-map-/moonsun/`, 캐시 이름은 `moonsun-v7`입니다. 같은 출처의 캐시 저장소를 공유하므로 activate 에서 `moonsun-` 캐시만 정리합니다(`foodmap-v*` 캐시는 건드리지 않음). 루트 서비스워커도 `/moonsun/` 경로는 가로채지 않고 통과시킵니다.
+- **서비스 워커** — `sw.js` 스코프는 `/my-food-map-/moonsun/`, 캐시 이름은 `moonsun-v8`입니다. 같은 출처의 캐시 저장소를 공유하므로 activate 에서 `moonsun-` 캐시만 정리합니다(`foodmap-v*` 캐시는 건드리지 않음). 루트 서비스워커도 `/moonsun/` 경로는 가로채지 않고 통과시킵니다.
 - **헤더 전환 링크** — `← 내 지도` 로 `내 맛집 지도`(../)로 돌아갈 수 있습니다.
 
 ## 갱신 방법
@@ -43,5 +43,5 @@ python3 /workspace/work/enc_places.py --salt-from places.enc.json env:FOOD_MAP_P
 | `index.html` | 앱 전체 (HTML + CSS + JS) — 상위 앱과 같은 기능, 문썬 브랜드·문구 |
 | `places.enc.json` | 5,398곳 + 🏠 집/🏢 회사 프리셋을 암호화한 파일 |
 | `manifest.webmanifest`, `icon*.png`, `icon.svg` | 홈 화면 추가용 매니페스트·아이콘 |
-| `sw.js` | 오프라인 캐시 (`moonsun-v7`) — 앱 셸만 install 시 캐시, `places.enc.json`은 fetch 때 cacheFirst로 캐시 |
+| `sw.js` | 오프라인 캐시 (`moonsun-v8`) — 앱 셸만 install 시 캐시, `places.enc.json`은 fetch 때 cacheFirst로 캐시 |
 | `tools/sync_from_root.py` | 상위 `index.html` → 이 앱 `index.html` 동기화 스크립트 |

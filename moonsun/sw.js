@@ -1,9 +1,9 @@
 /* 문썬 맛집지도 — 오프라인 캐시 (앱 셸)
-   스코프: /my-food-map-/moonsun/ · 캐시 이름 moonsun-v7 (내 맛집 지도 foodmap-v* 와 분리).
+   스코프: /my-food-map-/moonsun/ · 캐시 이름 moonsun-v8 (내 맛집 지도 foodmap-v* 와 분리).
    같은 출처라 캐시 저장소를 함께 쓰므로, activate 에서는 moonsun- 캐시만 정리한다.
    places.enc.json(2.2MB)은 install 에서 미리 받지 않고 fetch 의 cacheFirst 가 받아 캐시한다 —
    새 버전 설치가 수십 ms 만에 끝나 skipWaiting → controllerchange → 새로고침이 바로 된다. */
-const VERSION = 'moonsun-v7';
+const VERSION = 'moonsun-v8';
 const SHELL = [
   './',
   './index.html',

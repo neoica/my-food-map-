@@ -332,7 +332,6 @@
   .exit-bar .exit-msg small{display:block;font-size:11.5px;opacity:.82;margin-top:1px}
   .exit-bar button{flex:none;border:0;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit}
   .exit-bar .exit-cancel{background:rgba(255,255,255,.16);color:var(--toast-ink)}
-  .exit-bar .exit-go{background:var(--accent-deep);color:var(--accent-ink)}
   html[data-locked="1"] .exit-bar{display:none!important}
 
   .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;
@@ -913,7 +912,6 @@
 <div class="exit-bar" id="exitBar" role="alertdialog" aria-label="종료 확인" aria-hidden="true">
   <span class="exit-msg" id="exitBarMsg">지도를 종료할까요?<small>한 번 더 뒤로가기를 누르면 종료됩니다</small></span>
   <button class="exit-cancel" id="exitCancel" type="button">취소</button>
-  <button class="exit-go" id="exitNow" type="button">종료</button>
 </div>
 
 <script>
@@ -921,7 +919,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v19';
+  var APP_VERSION = 'v20';
   var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var PAGE = 40;
@@ -1645,14 +1643,18 @@
   var bigOn = false, bigPushed = false, histInternal = false;
 
   /* ---------- ⬅ 뒤로가기 두 번으로 종료 (기본 화면일 때만) ----------
-     잠금 해제 후 히스토리에 가드 항목을 하나 쌓아 둔다. 뒤로가기가 들어오면
+     잠금 해제 뒤 사용자 조작(탭·클릭·키 입력)이 있는 순간에만 히스토리에 가드 항목
+     ({ fmGuard: 1, ua: 1 })을 한 개 쌓는다. 뒤로가기가 들어오면
      · 크게 보기·모달·하단 시트·길찾기 고르기/경로가 열려 있으면 그것만 먼저 닫고,
-     · 기본 화면이면 "지도를 종료할까요?" 배너(취소/종료 버튼 포함)를 2.3초 띄우고
-       history.pushState 로 막아 둔다. 안내 중 한 번 더 뒤로가기를 누르면 가드를 풀고
-       history.back() 으로 실제로 빠져나간다.
-     안드로이드 Chrome(홈 화면 앱)은 사용자 조작 없이 쌓은 항목을 뒤로가기에서 건너뛰므로,
-     첫 조작 순간 ua:1 가드를 한 겹 더 쌓아 확인 배너가 뜨게 한다(아래 ensureUAGuard). */
-  var EXIT_CONFIRM_MS = 2300;
+     · 기본 화면이면 "지도를 종료할까요?" 배너(취소 버튼)를 2.5초 띄운다(이때 pushState 하지 않음).
+       배너가 떠 있는 동안 한 번 더 뒤로가기를 누르면 히스토리가 비어 있어
+       안드로이드 Chrome(홈 화면 앱)이 앱을 자연스럽게 종료한다. [취소] 를 누르면
+       그 클릭(사용자 조작)으로 가드를 한 겹 다시 쌓는다.
+     Chrome 의 History Manipulation Intervention 은 문서가 사용자 조작 없이 pushState 를
+     한 번이라도 부르면 그 문서의 same-document 히스토리 항목을 모두 skippable 로 표시해
+     뒤로가기에서 건너뛰게 한다. 그래서 pushState 는 사용자 조작이 있을 때만 부르고
+     (아래 pushGuardState·ensureUAGuard), popstate 핸들러 안에서는 절대 부르지 않는다. */
+  var EXIT_CONFIRM_MS = 2500;
   var exitConfirmUntil = 0, exitConfirmTimer = null;
   var exitGuardOn = false;    /* 잠금 해제 뒤 가드가 켜졌는지 */
   var sawGesture = false;     /* 화면 조작이 한 번이라도 있었는지 */
@@ -1660,22 +1662,18 @@
   var exitExitTimer = null;
 
   /* 브라우저가 이 문서를 '사용자 조작이 있었다'고 보는지.
-     안드로이드 Chrome(특히 홈 화면 앱)은 사용자 조작 없이 pushState 로 쌓은 히스토리
-     항목을 뒤로가기에서 건너뛰고 앱을 바로 닫아 버린다(History Manipulation
-     Intervention). 그래서 가드 항목을 쌓을 때 이 상태를 ua:1 로 함께 적어 두고,
-     조작이 없던 때 쌓인 가드는 첫 조작 순간 한 겹 더 쌓아 건너뛰지 못하게 한다. */
+     안드로이드 Chrome(특히 홈 화면 앱)의 History Manipulation Intervention 은 문서가
+     사용자 조작 없이 pushState 를 한 번이라도 부르면 그 문서의 same-document 히스토리
+     항목을 모두 skippable 로 표시해 뒤로가기에서 건너뛰고 앱을 바로 닫아 버린다. */
   function userActivated() {
     var a = navigator.userActivation;
     if (a && typeof a.hasBeenActive === 'boolean') return a.hasBeenActive;
     return sawGesture;   /* userActivation 을 모르는 브라우저는 조작 여부로 대신한다 */
   }
-  function pushGuardState(withUA) {
-    /* ua:1 은 '사용자 조작이 있는 순간에 쌓았다'는 표시.
-       뒤로가기 뒤(popstate)에 쌓는 가드는 Chrome 이 다시 조작으로 쳐주지 않으므로(withUA=false)
-       ua 를 붙이지 않는다 — 대신 다음 조작에서 ensureUAGuard 가 ua 가드를 다시 쌓는다. */
-    var st = { fmGuard: 1 };
-    if (withUA && userActivated()) st.ua = 1;
-    try { history.pushState(st, ''); } catch (e) {}
+  function pushGuardState() {
+    /* 사용자 조작이 없는 순간의 pushState 는 문서 전체를 skippable 로 만들어 절대 부르지 않는다 */
+    if (!userActivated()) return;
+    try { history.pushState({ fmGuard: 1, ua: 1 }, ''); } catch (e) {}
   }
   function exitBannerOpen() { return !!(exitConfirmUntil && Date.now() <= exitConfirmUntil); }
 
@@ -1683,14 +1681,18 @@
      · 종료 확인 배너가 떠 있는 동안에는 그쪽에서 쌓으므로 건드리지 않는다.
      · 이미 ua 가드에 서 있으면 그대로 둔다(중복으로 쌓지 않음).
      · 크게 보기(전체화면) 항목 위에는 쌓지 않는다.
-     리스너는 계속 붙여 두어, 종료 확인 타이머가 만료되거나 크게 보기를 닫은 뒤에도
-     다음 조작에서 ua 가드를 다시 맞춘다. */
+     · 예전 버전이 조작 없이 쌓아 둔 가드(fmGuard, ua 없음)가 남아 있으면 새로 쌓지 않고
+       표시만 ua:1 로 바꾼다. */
   function ensureUAGuard() {
     if (!exitGuardOn || bigOn || exitBannerOpen()) return;
     if (!userActivated()) return;   /* 아직 브라우저가 조작으로 보지 않은 이벤트면 다음 조작을 기다린다 */
     var st = history.state || {};
     if (st.fmGuard && st.ua) return;
-    pushGuardState(true);   /* 지금이 조작 순간이니 ua 가드로 쌓는다 */
+    if (st.fmGuard) {
+      try { history.replaceState({ fmGuard: 1, ua: 1 }, ''); } catch (e) {}
+      return;
+    }
+    pushGuardState();   /* 지금이 조작 순간이니 ua 가드를 쌓는다 */
   }
   function watchFirstGesture() {
     var opts = { capture: true, passive: true };
@@ -1742,13 +1744,11 @@
     /* 새로고침으로 이미 가드 항목에 서 있으면 그대로 쓴다(가드가 두 개 쌓이지 않게).
        크게 보기 상태에서 새로고침된 경우에는 그 아래 가드 항목으로 돌아간다. */
     var st = history.state || {};
-    if (st.fmGuard) {
-      /* 사용자 조작 없이 쌓인 옛 가드면, 조작이 이미 있었던 경우에만 ua 가드를 한 겹 더 쌓는다 */
-      if (!st.ua && userActivated()) pushGuardState(true);
-      return;
-    }
+    if (st.fmGuard) return;
     if (st.big) { internalHistoryBack(); return; }
-    pushGuardState(true);
+    /* 잠금 해제 순간 사용자 조작(비밀번호 입력 후 열기 클릭 등)이 있었을 때만 가드를 쌓는다.
+       자동 잠금 해제처럼 조작이 없으면 pushState 하지 않고 첫 조작을 기다린다(ensureUAGuard). */
+    if (userActivated()) pushGuardState();
   }
   function closeOverlaysForBack() {
     var am = $('addModal');
@@ -1806,29 +1806,25 @@
 
     if (bigOn) {
       if (wantBig) return;
-      /* 크게 보기 중 뒤로가기 — 위에 열린 모달·시트·지점 고르기가 있으면 먼저 닫는다 */
-      if (closeOverlaysForBack()) {
-        try { history.pushState({ big: 1 }, ''); bigPushed = true; }
-        catch (e) { bigPushed = false; }
-        return;
-      }
+      /* 크게 보기 중 뒤로가기 — 위에 열린 모달·시트·지점 고르기가 있으면 먼저 닫는다.
+         popstate 안에서는 pushState 를 부르지 않는다(Chrome 이 문서를 skippable 로 표시하므로). */
+      if (closeOverlaysForBack()) { bigPushed = false; return; }
       bigPushed = false;
       setBig(false);
       return;
     }
 
-    /* 기본 화면에서 뒤로가기 — 열려 있는 모달·시트·길찾기를 먼저 닫는다 */
-    /* 뒤로가기 뒤에 쌓는 가드는 Chrome 이 '조작 있음'으로 쳐주지 않으므로 ua 없이 쌓고,
-       다음 조작에서 ensureUAGuard 가 ua 가드로 다시 쌓는다 */
-    if (closeOverlaysForBack()) { resetExitConfirm(); pushGuardState(false); return; }
+    /* 기본 화면에서 뒤로가기 — 열려 있는 모달·시트·길찾기를 먼저 닫는다.
+       popstate 안에서는 pushState 를 부르지 않는다 — 다음 화면 조작 때 ensureUAGuard 가 다시 쌓는다. */
+    if (closeOverlaysForBack()) { resetExitConfirm(); return; }
     if (DIR && (DIR.from || DIR.to)) {
       DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
       resetExitConfirm();
-      pushGuardState(false);
       return;
     }
 
-    /* 기본 화면 — 한 번 더 눌러야 실제로 종료 */
+    /* 기본 화면 — 한 번 더 눌러야 실제로 종료. 여기서 pushState 하지 않고 배너만 띄운다.
+       다음 뒤로가기는 히스토리가 비어 있어 앱을 그대로 빠져나간다. */
     if (exitBannerOpen()) {
       resetExitConfirm();
       leaveApp();
@@ -1838,7 +1834,6 @@
     clearTimeout(exitConfirmTimer);
     exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
     showExitConfirm();
-    pushGuardState(false);
   });
 
   /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
@@ -2887,13 +2882,10 @@
   paneBody.addEventListener('input', onTagFeeInput);
   sheetBody.addEventListener('input', onTagFeeInput);
   $('backdrop').addEventListener('click', closeDetail);
-  if ($('exitCancel')) $('exitCancel').addEventListener('click', function () { resetExitConfirm(); });
-  if ($('exitNow')) $('exitNow').addEventListener('click', function () {
-    /* '종료' 클릭 = 지금 뒤로가기를 한 번 더 누른 것과 동일 (가드가 여러 겹 남아 있어도
-       문서를 떠날 때까지 빠져나간다) */
-    if (!exitBannerOpen()) return;
+  if ($('exitCancel')) $('exitCancel').addEventListener('click', function () {
     resetExitConfirm();
-    leaveApp();
+    /* 이 클릭 자체가 사용자 조작이므로 가드를 바로 한 겹 다시 쌓는다 */
+    ensureUAGuard();
   });
 
   var qTimer;
