@@ -1663,7 +1663,7 @@
          있을 때만 부르고(아래 pushGuardState·ensureUAGuard) popstate 핸들러 안에서는 절대 부르지 않는다. */
   var CW = ('CloseWatcher' in window);   /* CloseWatcher 경로를 쓸 수 있는 브라우저인지 */
   var exitWatcher = null;                /* 지금 무장돼 있는 CloseWatcher (최대 1개) */
-  var EXIT_CONFIRM_MS = 2500;
+  var EXIT_CONFIRM_MS = 10000;   /* [TEMP DEBUG] 확인용 10초 — 최종 빌드에서 2500 으로 되돌린다 */
   var exitConfirmUntil = 0, exitConfirmTimer = null;
   var exitGuardOn = false;    /* 잠금 해제 뒤 가드가 켜졌는지 */
   var sawGesture = false;     /* 화면 조작이 한 번이라도 있었는지 */
