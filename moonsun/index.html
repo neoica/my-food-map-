@@ -660,6 +660,24 @@
   }
   :root[data-theme="dark"] .sr-bar{background:rgba(35,38,42,.96)}
 
+  /* ---------- 🔎 내 목록 밖은 네이버 지도·네이버 검색으로 이어 찾기 ---------- */
+  .sr-nv{border-top:1px solid var(--line);padding:6px 8px 8px;display:flex;flex-direction:column;gap:5px;background:var(--bg2)}
+  .nv-link{display:flex;align-items:center;gap:5px;min-width:0;border:1px solid var(--line);background:var(--card);
+    border-radius:10px;padding:7px 9px;text-decoration:none;color:var(--text);font-size:11.5px;font-weight:700}
+  .nv-link:hover,.nv-link:focus-visible{border-color:var(--accent);outline:none}
+  .nv-link .ic{flex:none;font-size:13px;line-height:1}
+  .nv-link .tx{flex:none;white-space:nowrap}
+  .nv-link .nq{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--muted)}
+  .nv-link .go{flex:none;margin-left:auto;color:var(--accent-deep);font-weight:800}
+  .lm-nv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 8px;font-size:11.5px;color:var(--muted)}
+  .lm-nv .lbl{flex:none;font-weight:600}
+  .lm-nv .chips{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+  .nv-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:4px 9px;text-decoration:none;color:var(--text);font-size:11.5px;font-weight:700;white-space:nowrap}
+  .nv-chip:hover,.nv-chip:focus-visible{border-color:var(--accent);outline:none}
+  .nv-chip .go{color:var(--accent-deep);font-weight:800}
+  .empty .nv-links{display:flex;flex-direction:column;gap:6px;margin:14px auto 0;max-width:320px}
+
   /* ---------- ✨ 여기에 내 맛집 추가 모달 ---------- */
   .add-backdrop{position:fixed;inset:0;z-index:84;background:rgba(24,34,29,.36);backdrop-filter:blur(2px)}
   .add-modal{position:fixed;z-index:85;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));
@@ -837,15 +855,20 @@
               <span class="sr-title" id="srTitle"></span><span class="sr-chev" aria-hidden="true">⌄</span>
             </button>
             <div class="sr-body" id="srBody"><ul class="sr-list" id="srList"></ul></div>
+            <div class="sr-nv" id="srNaver" hidden></div>
           </div>
           <div class="map-empty" id="mapEmpty" hidden>지도에 표시할 곳이 없어요</div>
         </div>
       </div>
       <div id="listView">
+        <div class="lm-nv" id="listNaver" hidden>
+          <span class="lbl">내 목록 외 더 찾아보기:</span><span class="chips" id="listNaverLinks"></span>
+        </div>
         <ul class="list" id="list" aria-label="장소 목록"></ul>
         <div class="empty" id="empty" hidden>
           <b>조건에 맞는 곳이 없어요</b>
           <span id="emptyMsg">검색어나 필터를 바꿔보세요.</span><br>
+          <div class="nv-links" id="emptyNaver" hidden></div>
           <button type="button" id="emptyReset">필터 초기화</button>
         </div>
         <div class="more-wrap" id="moreWrap" hidden>
@@ -919,7 +942,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v9';
+  var APP_VERSION = 'v10';
   /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.
      (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */
   var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };
@@ -1252,6 +1275,49 @@
   function shortArea(it) {
     return it.dong || it.gu || it.sido || (it.custom ? '내 추가' : '지역 미상');
   }
+
+  /* ---------- 🔎 내 목록 밖은 네이버 지도·네이버 검색으로 이어 찾기 ---------- */
+  var NV_MAP = 'https://map.naver.com/p/search/';
+  var NV_SEARCH = 'https://search.naver.com/search.naver?query=';
+  function nvMapUrl(q) { return NV_MAP + encodeURIComponent(q); }
+  function nvSearchUrl(q) { return NV_SEARCH + encodeURIComponent(q); }
+  function josaWa(q) {   /* 받침이 있으면 '과', 없으면 '와' */
+    var s = String(q || ''), c = s.charCodeAt(s.length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return '와(과)';
+    return ((c - 0xAC00) % 28) ? '과' : '와';
+  }
+  function nvLink(href, icon, parts, cls, aria) {
+    var a = document.createElement('a');
+    a.className = cls; a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    a.setAttribute('aria-label', aria);
+    var ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = icon; a.appendChild(ic);
+    parts.forEach(function (p) {
+      var s = document.createElement('span');
+      s.className = p.nq ? 'nq' : 'tx';
+      s.textContent = p.t;              /* 검색어는 늘 텍스트로만 넣는다 */
+      a.appendChild(s);
+    });
+    var go = document.createElement('span'); go.className = 'go'; go.textContent = '↗';
+    go.setAttribute('aria-hidden', 'true'); a.appendChild(go);
+    return a;
+  }
+  function nvPair(q, cls) {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(nvLink(nvMapUrl(q), '🗺️', [{ t: '네이버 지도 검색' }], cls, '네이버 지도에서 ‘' + q + '’ 검색 (새 창)'));
+    frag.appendChild(nvLink(nvSearchUrl(q), '🔍', [{ t: '네이버 검색' }], cls, '네이버에서 ‘' + q + '’ 검색 (새 창)'));
+    return frag;
+  }
+  function fillNaverStack(box, q) {
+    if (!box) return;
+    box.textContent = '';
+    if (!q) { box.hidden = true; return; }
+    box.appendChild(nvLink(nvMapUrl(q), '🗺️',
+      [{ t: '네이버 지도에서' }, { t: '‘' + q + '’', nq: true }, { t: '검색' }], 'nv-link',
+      '네이버 지도에서 ‘' + q + '’ 검색 (새 창)'));
+    box.appendChild(nvLink(nvSearchUrl(q), '🔍', [{ t: '네이버 검색' }], 'nv-link',
+      '네이버에서 ‘' + q + '’ 검색 (새 창)'));
+    box.hidden = false;
+  }
   function updateSearchResults() {
     var bar = $('searchResults');
     if (!bar) return;
@@ -1271,10 +1337,16 @@
       if (uniq.length < 30) uniq.push(it);
     }
     $('srTitle').innerHTML = '🔎 ‘' + esc(q) + '’ <b>' + nf(total) + '</b>곳';
-    bar.classList.toggle('collapsed', searchCollapsed);
-    $('srToggle').setAttribute('aria-expanded', String(!searchCollapsed));
+    /* 일치하는 곳이 0곳이면 접혀 있었어도 펼쳐서 안내와 네이버 버튼이 보이게 한다 */
+    var folded = searchCollapsed && total > 0;
+    bar.classList.toggle('collapsed', folded);
+    $('srToggle').setAttribute('aria-expanded', String(!folded));
+    fillNaverStack($('srNaver'), q);
     var ul = $('srList');
-    if (!total) { ul.innerHTML = '<li class="sr-none">검색어에 맞는 맛집이 없어요.</li>'; return; }
+    if (!total) {
+      ul.innerHTML = '<li class="sr-none">내 목록에 일치하는 곳이 없어요. 아래에서 네이버로 이어 찾아보세요.</li>';
+      return;
+    }
     ul.innerHTML = uniq.map(function (x) {
       return '<li><button type="button" class="sr-row' + (S.cur && S.cur.id === x.id ? ' active' : '') + '" data-result-id="' + esc(x.id) + '">' +
         '<span class="sr-nm">' + (x.custom ? '⭐ ' : '') + esc(x.name) + '</span>' +
@@ -1301,6 +1373,7 @@
   function renderList() {
     var frag = document.createDocumentFragment();
     var end = Math.min(S.shown, S.view.length);
+    var q = S.q.trim();
     for (var i = 0; i < end; i++) frag.appendChild(rowEl(S.view[i]));
     list.innerHTML = '';
     list.appendChild(frag);
@@ -1310,13 +1383,30 @@
     if (end < S.view.length) $('moreBtn').textContent = '더 보기 (' + nf(S.view.length - end) + '곳 남음)';
     $('resCount').textContent = nf(S.view.length);
     $('resNote').textContent = S.view.length ? (S.mode === 'map' ? nf(S.view.length) + '곳' : (nf(end) + '곳 표시' + (S.dedupe ? ' · 중복 묶음' : ''))) : '';
+    /* 목록 맨 위 한 줄: 결과가 있어도 바로 네이버로 이어 찾을 수 있게 */
+    var lm = $('listNaver');
+    if (lm) {
+      var chips = $('listNaverLinks');
+      chips.textContent = '';
+      var showChips = !!(S.ready && q && S.view.length);
+      if (showChips) chips.appendChild(nvPair(q, 'nv-chip'));
+      lm.hidden = !showChips;
+    }
     if (S.ready && S.view.length === 0) {
-      var msg = S.tab === 'fav'
-        ? (Object.keys(fav).length ? '조건에 맞는 찜한 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 찜한 곳이 없어요. 목록의 ♡ 를 누르면 여기에 모입니다.')
-        : S.tab === 'vis'
-          ? (Object.keys(vis).length ? '조건에 맞는 가본 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 가본 곳으로 표시한 장소가 없어요. 상세에서 ✓ 를 눌러보세요.')
-          : '검색어나 필터를 바꿔보세요.';
+      var msg;
+      if (q) {
+        msg = '내 목록에서 ‘' + q + '’' + josaWa(q) + ' 일치하는 곳이 없어요.';
+      } else {
+        msg = S.tab === 'fav'
+          ? (Object.keys(fav).length ? '조건에 맞는 찜한 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 찜한 곳이 없어요. 목록의 ♡ 를 누르면 여기에 모입니다.')
+          : S.tab === 'vis'
+            ? (Object.keys(vis).length ? '조건에 맞는 가본 곳이 없어요. 검색어나 필터를 바꿔보세요.' : '아직 가본 곳으로 표시한 장소가 없어요. 상세에서 ✓ 를 눌러보세요.')
+            : '검색어나 필터를 바꿔보세요.';
+      }
       $('emptyMsg').textContent = msg;
+      fillNaverStack($('emptyNaver'), q);
+    } else {
+      fillNaverStack($('emptyNaver'), '');
     }
   }
 
