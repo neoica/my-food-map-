@@ -919,7 +919,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v20';
+  var APP_VERSION = 'v21';
   var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var PAGE = 40;
@@ -1643,17 +1643,26 @@
   var bigOn = false, bigPushed = false, histInternal = false;
 
   /* ---------- ⬅ 뒤로가기 두 번으로 종료 (기본 화면일 때만) ----------
-     잠금 해제 뒤 사용자 조작(탭·클릭·키 입력)이 있는 순간에만 히스토리에 가드 항목
-     ({ fmGuard: 1, ua: 1 })을 한 개 쌓는다. 뒤로가기가 들어오면
-     · 크게 보기·모달·하단 시트·길찾기 고르기/경로가 열려 있으면 그것만 먼저 닫고,
-     · 기본 화면이면 "지도를 종료할까요?" 배너(취소 버튼)를 2.5초 띄운다(이때 pushState 하지 않음).
-       배너가 떠 있는 동안 한 번 더 뒤로가기를 누르면 히스토리가 비어 있어
-       안드로이드 Chrome(홈 화면 앱)이 앱을 자연스럽게 종료한다. [취소] 를 누르면
-       그 클릭(사용자 조작)으로 가드를 한 겹 다시 쌓는다.
-     Chrome 의 History Manipulation Intervention 은 문서가 사용자 조작 없이 pushState 를
-     한 번이라도 부르면 그 문서의 same-document 히스토리 항목을 모두 skippable 로 표시해
-     뒤로가기에서 건너뛰게 한다. 그래서 pushState 는 사용자 조작이 있을 때만 부르고
-     (아래 pushGuardState·ensureUAGuard), popstate 핸들러 안에서는 절대 부르지 않는다. */
+     길이 두 개 있고, 브라우저가 어느 쪽을 쓰는지에 따라 **하나만** 쓴다.
+
+     (A) CloseWatcher — Chrome 120+ (안드로이드 홈 화면 앱 포함), 기본 경로
+         안드로이드는 뒤로가기 버튼·제스처를 히스토리(popstate)보다 CloseWatcher 로 먼저 보낸다.
+         그래서 exitWatcher 하나만 무장해 두고, close 가 오면
+           · 크게 보기·모달·하단 시트·길찾기가 열려 있으면 그것만 닫고 watcher 를 다시 1개 무장,
+           · 기본 화면이면 "지도를 종료할까요?" 배너를 2.5초 띄우고 **새 watcher 를 만들지 않는다**.
+             그러면 그 2.5초 안의 두 번째 뒤로가기는 가로챌 watcher 가 없어 안드로이드가 앱을 닫는다.
+         사용자 조작(userActivation) 없이 만든 watcher 도 1개는 정상 동작하므로, 잠금 해제 직후
+         아무것도 만지지 않았거나 지도만 드래그한 뒤의 첫 뒤로가기도 반드시 잡힌다.
+         이 경로에서는 history.pushState 가드를 쓰지 않는다(둘이 겹치면 뒤로가기가 두 칸씩 먹는다).
+
+     (B) popstate 가드 — CloseWatcher 가 없는 브라우저의 폴백 (v20 방식)
+         잠금 해제 뒤 사용자 조작(탭·클릭·키 입력)이 있는 순간에만 히스토리에 가드 항목
+         ({ fmGuard: 1, ua: 1 })을 한 개 쌓는다. Chrome 의 History Manipulation Intervention 은
+         문서가 사용자 조작 없이 pushState 를 한 번이라도 부르면 그 문서의 same-document 히스토리
+         항목을 모두 skippable 로 표시해 뒤로가기에서 건너뛰게 하므로, pushState 는 사용자 조작이
+         있을 때만 부르고(아래 pushGuardState·ensureUAGuard) popstate 핸들러 안에서는 절대 부르지 않는다. */
+  var CW = ('CloseWatcher' in window);   /* CloseWatcher 경로를 쓸 수 있는 브라우저인지 */
+  var exitWatcher = null;                /* 지금 무장돼 있는 CloseWatcher (최대 1개) */
   var EXIT_CONFIRM_MS = 2500;
   var exitConfirmUntil = 0, exitConfirmTimer = null;
   var exitGuardOn = false;    /* 잠금 해제 뒤 가드가 켜졌는지 */
@@ -1696,7 +1705,14 @@
   }
   function watchFirstGesture() {
     var opts = { capture: true, passive: true };
-    var on = function () { sawGesture = true; ensureUAGuard(); };
+    var on = function (e) {
+      /* ESC 는 CloseWatcher 의 close 요청과 겹치므로 무장 신호로 쓰지 않는다 */
+      if (e && e.key === 'Escape') return;
+      sawGesture = true;
+      /* CloseWatcher 경로에서는 조작이 있을 때 watcher 를 다시 무장한다
+         (배너가 떠 있는 동안이거나 이미 무장돼 있으면 armExitWatcher 가 알아서 거른다) */
+      if (CW) armExitWatcher(); else ensureUAGuard();
+    };
     document.addEventListener('pointerdown', on, opts);
     document.addEventListener('pointerup', on, opts);   /* 지도 드래그처럼 click 이 없는 조작도 사용자 조작으로 쳐준다 */
     document.addEventListener('touchstart', on, opts);
@@ -1733,6 +1749,50 @@
     if (exitConfirmTimer) { clearTimeout(exitConfirmTimer); exitConfirmTimer = null; }
     hideExitConfirm();
   }
+  /* 종료 확인 배너를 2.5초 띄운다. 이때는 새 CloseWatcher 를 만들지 않는다(두 번째 뒤로가기가 앱을 닫게). */
+  function beginExitConfirm() {
+    exitConfirmUntil = Date.now() + EXIT_CONFIRM_MS;
+    if (exitConfirmTimer) clearTimeout(exitConfirmTimer);
+    exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
+    showExitConfirm();
+  }
+
+  /* ---------- (A) CloseWatcher 경로 ---------- */
+  /* 지금 watcher 를 새로 무장해도 되는 상태인지.
+     · 배너가 떠 있는 동안에는 절대 무장하지 않는다 — 두 번째 뒤로가기가 앱을 닫아야 하므로.
+     · 이미 무장된 watcher 가 있으면 또 만들지 않는다(하나만 유지). */
+  function armExitWatcher() {
+    if (!CW || !exitGuardOn || exitWatcher || exitExiting || exitBannerOpen()) return;
+    try {
+      var w = new CloseWatcher();
+      exitWatcher = w;
+      w.addEventListener('close', onExitWatcherClose);
+      /* cancel 에서는 아무것도 하지 않는다(preventDefault 금지).
+         조작 없이 만든 watcher 는 cancel 없이 close 로만 오고, cancel 을 막으면 close 가 오지 않아
+         뒤로가기가 먹통이 된다. 표준대로 close 하나로만 처리한다. */
+    } catch (e) {
+      /* CloseWatcher 를 만들 수 없는 환경이면 예전(v20) popstate 가드로 물러난다 */
+      CW = false; exitWatcher = null;
+      ensureUAGuard();
+    }
+  }
+  function cwRearm() { if (userActivated()) armExitWatcher(); }
+  function shiftDirOrRoute() {
+    if (!(DIR && (DIR.from || DIR.to))) return false;
+    DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
+    return true;
+  }
+  /* 뒤로가기(= watcher 의 close)가 들어왔을 때 — 열려 있는 화면 하나만 닫고, 기본 화면이면 종료 확인 배너만 띄운다. */
+  function onExitWatcherClose() {
+    exitWatcher = null;
+    if (closeOverlaysForBack()) { resetExitConfirm(); cwRearm(); return; }
+    if (shiftDirOrRoute()) { resetExitConfirm(); cwRearm(); return; }
+    if (bigOn) { exitBig(); resetExitConfirm(); cwRearm(); return; }
+    /* 기본 화면 — 배너만 띄우고 새 watcher 는 만들지 않는다:
+       이 2.5초 안의 두 번째 뒤로가기는 활성 watcher 가 없어 안드로이드가 앱을 그대로 닫는다. */
+    if (exitBannerOpen()) { resetExitConfirm(); leaveApp(); return; }
+    beginExitConfirm();
+  }
   function internalHistoryBack() {
     histInternal = true;
     setTimeout(function () { histInternal = false; }, 600);
@@ -1741,7 +1801,15 @@
   function initExitHistory() {
     exitGuardOn = true;
     watchFirstGesture();
-    /* 새로고침으로 이미 가드 항목에 서 있으면 그대로 쓴다(가드가 두 개 쌓이지 않게).
+    if (CW) {
+      /* (A) CloseWatcher 경로 — history 가드는 아예 쓰지 않는다.
+         예전 버전이 남긴 가드/크게 보기 항목 위에 서 있으면 그 항목에서 한 칸 물러나 둔다. */
+      var stc = history.state || {};
+      if (stc.big || stc.fmGuard) internalHistoryBack();
+      armExitWatcher();   /* 잠금 해제 직후 watcher 1개 — 조작이 없어도 이 1개는 동작한다 */
+      return;
+    }
+    /* (B) 폴백 — 새로고침으로 이미 가드 항목에 서 있으면 그대로 쓴다(가드가 두 개 쌓이지 않게).
        크게 보기 상태에서 새로고침된 경우에는 그 아래 가드 항목으로 돌아간다. */
     var st = history.state || {};
     if (st.fmGuard) return;
@@ -1804,6 +1872,15 @@
     /* 앞으로 가기로 크게 보기 화면 복원 */
     if (wantBig && !bigOn) { bigPushed = true; setBig(true); return; }
 
+    /* (A) CloseWatcher 경로 — 뒤로가기가 여기까지 왔다는 것은 가로챌 watcher 가 없었다는 뜻이다
+       (배너가 떠 있는 두 번째 뒤로가기, 배너가 만료된 뒤 조작 없이 누른 뒤로가기,
+       예전 버전이 남긴 가드 항목). 같은 문서에 남은 항목만큼 한 칸씩 더 물러나 앱을 빠져나간다. */
+    if (CW && !bigOn) {
+      resetExitConfirm();
+      leaveApp();
+      return;
+    }
+
     if (bigOn) {
       if (wantBig) return;
       /* 크게 보기 중 뒤로가기 — 위에 열린 모달·시트·지점 고르기가 있으면 먼저 닫는다.
@@ -1817,11 +1894,7 @@
     /* 기본 화면에서 뒤로가기 — 열려 있는 모달·시트·길찾기를 먼저 닫는다.
        popstate 안에서는 pushState 를 부르지 않는다 — 다음 화면 조작 때 ensureUAGuard 가 다시 쌓는다. */
     if (closeOverlaysForBack()) { resetExitConfirm(); return; }
-    if (DIR && (DIR.from || DIR.to)) {
-      DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
-      resetExitConfirm();
-      return;
-    }
+    if (shiftDirOrRoute()) { resetExitConfirm(); return; }
 
     /* 기본 화면 — 한 번 더 눌러야 실제로 종료. 여기서 pushState 하지 않고 배너만 띄운다.
        다음 뒤로가기는 히스토리가 비어 있어 앱을 그대로 빠져나간다. */
@@ -1830,10 +1903,7 @@
       leaveApp();
       return;
     }
-    exitConfirmUntil = Date.now() + EXIT_CONFIRM_MS;
-    clearTimeout(exitConfirmTimer);
-    exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
-    showExitConfirm();
+    beginExitConfirm();
   });
 
   /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
@@ -2884,8 +2954,8 @@
   $('backdrop').addEventListener('click', closeDetail);
   if ($('exitCancel')) $('exitCancel').addEventListener('click', function () {
     resetExitConfirm();
-    /* 이 클릭 자체가 사용자 조작이므로 가드를 바로 한 겹 다시 쌓는다 */
-    ensureUAGuard();
+    /* 이 클릭 자체가 사용자 조작이므로 방금 닫은 가드를 바로 다시 무장한다 */
+    if (CW) armExitWatcher(); else ensureUAGuard();
   });
 
   var qTimer;
@@ -3067,6 +3137,9 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      /* CloseWatcher 가 무장돼 있으면 ESC 는 브라우저가 close 요청으로 먼저 처리하므로
+         여기서 또 닫지 않는다(이중 실행 방지). */
+      if (CW && exitWatcher) return;
       /* 추가 모달 → 상세 → 화면 가득 모드 순서로 닫는다 */
       if ($('addModal') && !$('addModal').hidden) { closeAddModal(); return; }
       if (S.cur || $('sheet').classList.contains('open')) { closeDetail(); return; }
