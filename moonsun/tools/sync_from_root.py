@@ -17,6 +17,8 @@ SRC = ROOT / "index.html"
 DST = MOONSUN / "index.html"
 
 REPLACEMENTS = [
+    # --- 헤더 부제 옆 앱 버전 (상위 v19 → 문썬 v7) ---
+    ("  var APP_VERSION = 'v19';", "  var APP_VERSION = 'v7';", 1),
     # --- 문서 머리 ---
     ("<title>내 맛집 지도</title>",
      "<title>문썬 맛집지도</title>", 1),
@@ -76,36 +78,9 @@ REPLACEMENTS = [
     # --- 잠금 해제 키 설명 (값은 공용 유지) ---
     ("  var LSK_KEY = 'foodmap.key.v1';   // '이 기기에서 잠금 해제 유지'를 쓴 경우에만 저장하는 base64 원본 키",
      "  var LSK_KEY = 'foodmap.key.v1';   // 내 맛집 지도와 공용 — 같은 salt·비밀번호라 같은 키가 나오고, 한 번 풀면 둘 다 풀린다(🔒 을 누르면 둘 다 잠김)", 1),
-    # --- 상위(내 맛집 지도) 서비스워커가 /my-food-map-/ 전체를 잡고 있어서 이 페이지의 places.enc.json 을
-    #     상위 앱 캐시로 돌려주는 문제 방지: 이 앱 SW가 제어권을 가져온 뒤에만 데이터를 받는다 ---
-    ("  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n"
-     "    window.addEventListener('load', function () {\n"
-     "      navigator.serviceWorker.register('./sw.js').catch(function () {});\n"
-     "    });\n"
-     "  }\n",
-     "  /* 상위 `내 맛집 지도` 서비스워커(/my-food-map-/ 전체 스코프)가 먼저 이 페이지를 잡고 있으면\n"
-     "     places.enc.json 요청이 상위 앱 캐시(내 맛집 지도 데이터)로 돌아갈 수 있다.\n"
-     "     이 앱 SW(./sw.js, 스코프 /my-food-map-/moonsun/)가 제어권을 가져온 뒤에만 데이터를 받는다. */\n"
-     "  var SW_URL = new URL('./sw.js', location.href).href;\n"
-     "  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n"
-     "    navigator.serviceWorker.register('./sw.js').catch(function () {});\n"
-     "  }\n"
-     "  function ownSwControls() {\n"
-     "    return !!(navigator.serviceWorker && navigator.serviceWorker.controller &&\n"
-     "      navigator.serviceWorker.controller.scriptURL === SW_URL);\n"
-     "  }\n"
-     "  function waitOwnSw() {\n"
-     "    if (!('serviceWorker' in navigator) || ownSwControls() || !navigator.serviceWorker.controller) {\n"
-     "      return Promise.resolve();   // 이 앱 SW가 이미 잡았거나, 끼어들 상위 SW가 없으면 바로 받는다\n"
-     "    }\n"
-     "    return new Promise(function (resolve) {\n"
-     "      var done = false;\n"
-     "      var fin = function () { if (!done) { done = true; resolve(); } };\n"
-     "      navigator.serviceWorker.addEventListener('controllerchange', function () { if (ownSwControls()) fin(); });\n"
-     "      var tick = setInterval(function () { if (ownSwControls()) { clearInterval(tick); fin(); } }, 250);\n"
-     "      setTimeout(function () { clearInterval(tick); fin(); }, 15000);\n"
-     "    });\n"
-     "  }\n", 1),
+    # --- 서비스 워커: 새 버전 활성화 시 한 번만 새로고침 + 상위 앱 SW 제어 방지 ---
+    ("  /* ---------- 서비스 워커: 새 버전이 활성화(controllerchange)되면 한 번만 새로고침 ----------\n     · 첫 방문·첫 설치(제어하던 SW가 없던 때)에는 새로고침하지 않는다.\n     · 사용자가 입력·드래그·시트·모달·크게 보기·종료 배너 중이면 건너뛰고 다음에 열 때 새 파일을 받게 둔다.\n     · sessionStorage 플래그(시각)로 같은 세션에서 새로고침이 반복되지 않게 한다. */\n  var swPointerDown = false;\n  window.addEventListener('pointerdown', function () { swPointerDown = true; }, true);\n  window.addEventListener('pointerup', function () { swPointerDown = false; }, true);\n  window.addEventListener('pointercancel', function () { swPointerDown = false; }, true);\n  window.addEventListener('touchstart', function () { swPointerDown = true; }, { capture: true, passive: true });\n  window.addEventListener('touchend', function () { swPointerDown = false; }, { capture: true, passive: true });\n  window.addEventListener('touchcancel', function () { swPointerDown = false; }, { capture: true, passive: true });\n  window.addEventListener('blur', function () { swPointerDown = false; });\n  function swReloadBusy() {\n    if (document.hidden) return false;   /* 백그라운드일 때는 미리 새 화면으로 바꿔 둔다 */\n    if (swPointerDown || bigOn || exitBannerOpen() || S.cur) return true;\n    if (document.documentElement.getAttribute('data-locked') === '1' && $('pin').value) return true;\n    var am = $('addModal'); if (am && !am.hidden) return true;\n    var dp = $('dirPick'); if (dp && !dp.hidden) return true;\n    var shEl = $('sheet'); if (shEl && shEl.classList.contains('open')) return true;\n    var ae = document.activeElement;\n    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return true;\n    return false;\n  }\n  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n    window.addEventListener('load', function () {\n      navigator.serviceWorker.register('./sw.js').catch(function () {});\n    });\n    if (navigator.serviceWorker.controller) {\n      var swReloading = false;\n      navigator.serviceWorker.addEventListener('controllerchange', function () {\n        if (swReloading || swReloadBusy()) return;\n        try {\n          var lastSwReload = Number(sessionStorage.getItem('foodmap.swReloadAt') || 0);\n          if (Date.now() - lastSwReload < 15000) return;   /* 새로고침 반복 방지 */\n          sessionStorage.setItem('foodmap.swReloadAt', String(Date.now()));\n        } catch (e) {}\n        swReloading = true;\n        location.reload();\n      });\n    }\n  }\n",
+     "  /* ---------- 서비스 워커: 새 버전이 활성화(controllerchange)되면 한 번만 새로고침 ----------\n     · 첫 방문·첫 설치(제어하던 SW가 없던 때)에는 새로고침하지 않는다.\n     · 사용자가 입력·드래그·시트·모달·크게 보기·종료 배너 중이면 건너뛰고 다음에 열 때 새 파일을 받게 둔다.\n     · sessionStorage 플래그(시각)로 같은 세션에서 새로고침이 반복되지 않게 한다. */\n  var swPointerDown = false;\n  window.addEventListener('pointerdown', function () { swPointerDown = true; }, true);\n  window.addEventListener('pointerup', function () { swPointerDown = false; }, true);\n  window.addEventListener('pointercancel', function () { swPointerDown = false; }, true);\n  window.addEventListener('touchstart', function () { swPointerDown = true; }, { capture: true, passive: true });\n  window.addEventListener('touchend', function () { swPointerDown = false; }, { capture: true, passive: true });\n  window.addEventListener('touchcancel', function () { swPointerDown = false; }, { capture: true, passive: true });\n  window.addEventListener('blur', function () { swPointerDown = false; });\n  function swReloadBusy() {\n    if (document.hidden) return false;   /* 백그라운드일 때는 미리 새 화면으로 바꿔 둔다 */\n    if (swPointerDown || bigOn || exitBannerOpen() || S.cur) return true;\n    if (document.documentElement.getAttribute('data-locked') === '1' && $('pin').value) return true;\n    var am = $('addModal'); if (am && !am.hidden) return true;\n    var dp = $('dirPick'); if (dp && !dp.hidden) return true;\n    var shEl = $('sheet'); if (shEl && shEl.classList.contains('open')) return true;\n    var ae = document.activeElement;\n    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return true;\n    return false;\n  }\n  /* 상위 `내 맛집 지도` 서비스워커(/my-food-map-/ 전체 스코프)가 먼저 이 페이지를 잡고 있으면\n     places.enc.json 요청이 상위 앱 캐시(내 맛집 지도 데이터)로 돌아갈 수 있다.\n     이 앱 SW(./sw.js, 스코프 /my-food-map-/moonsun/)가 제어권을 가져온 뒤에만 데이터를 받는다. */\n  var SW_URL = new URL('./sw.js', location.href).href;\n  if ('serviceWorker' in navigator && location.protocol === 'https:') {\n    navigator.serviceWorker.register('./sw.js').catch(function () {});\n  }\n  function ownSwControls() {\n    return !!(navigator.serviceWorker && navigator.serviceWorker.controller &&\n      navigator.serviceWorker.controller.scriptURL === SW_URL);\n  }\n  if ('serviceWorker' in navigator && location.protocol === 'https:' && ownSwControls()) {\n    var swReloading = false;\n    navigator.serviceWorker.addEventListener('controllerchange', function () {\n      if (swReloading || !ownSwControls() || swReloadBusy()) return;\n      try {\n        var lastSwReload = Number(sessionStorage.getItem('moonsun.swReloadAt') || 0);\n        if (Date.now() - lastSwReload < 15000) return;   /* 새로고침 반복 방지 */\n        sessionStorage.setItem('moonsun.swReloadAt', String(Date.now()));\n      } catch (e) {}\n      swReloading = true;\n      location.reload();\n    });\n  }\n  function waitOwnSw() {\n    if (!('serviceWorker' in navigator) || ownSwControls() || !navigator.serviceWorker.controller) {\n      return Promise.resolve();   // 이 앱 SW가 이미 잡았거나, 끼어들 상위 SW가 없으면 바로 받는다\n    }\n    return new Promise(function (resolve) {\n      var done = false;\n      var fin = function () { if (!done) { done = true; resolve(); } };\n      navigator.serviceWorker.addEventListener('controllerchange', function () { if (ownSwControls()) fin(); });\n      var tick = setInterval(function () { if (ownSwControls()) { clearInterval(tick); fin(); } }, 250);\n      setTimeout(function () { clearInterval(tick); fin(); }, 15000);\n    });\n  }\n", 1),
     ("  var loadingEnv = fetch(ENC_URL, { cache: 'no-cache' })\n"
      "    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })",
      "  var loadingEnv = waitOwnSw()\n"

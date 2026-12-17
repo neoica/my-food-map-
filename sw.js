@@ -1,20 +1,21 @@
-/* 내 맛집 지도 — 오프라인 캐시 (앱 셸 + 암호화된 장소 데이터) */
-const VERSION = 'foodmap-v18';
+/* 내 맛집 지도 — 오프라인 캐시 (앱 셸)
+   places.enc.json(2.9MB)은 install 에서 미리 받지 않고 fetch 의 cacheFirst 가 받아 캐시한다 —
+   새 버전 설치가 수십 ms 만에 끝나 skipWaiting → controllerchange → 새로고침이 바로 된다. */
+const VERSION = 'foodmap-v19';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
-  './icon-512.png',
-  './places.enc.json'
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     Promise.race([
       caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {}),
-      new Promise((r) => setTimeout(r, 20000))   // 느린 회선에서도 설치는 끝나게
+      new Promise((r) => setTimeout(r, 5000))   // 느린 회선에서도 설치는 끝나게
     ]).then(() => self.skipWaiting())
   );
 });
