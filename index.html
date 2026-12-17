@@ -1643,12 +1643,62 @@
      · 크게 보기·모달·하단 시트·길찾기 고르기/경로가 열려 있으면 그것만 먼저 닫고,
      · 기본 화면이면 "지도를 종료할까요?" 배너(취소/종료 버튼 포함)를 2.3초 띄우고
        history.pushState 로 막아 둔다. 안내 중 한 번 더 뒤로가기를 누르면 가드를 풀고
-       history.back() 으로 실제로 빠져나간다. */
+       history.back() 으로 실제로 빠져나간다.
+     안드로이드 Chrome(홈 화면 앱)은 사용자 조작 없이 쌓은 항목을 뒤로가기에서 건너뛰므로,
+     첫 조작 순간 ua:1 가드를 한 겹 더 쌓아 확인 배너가 뜨게 한다(아래 ensureUAGuard). */
   var EXIT_CONFIRM_MS = 2300;
   var exitConfirmUntil = 0, exitConfirmTimer = null;
+  var exitGuardOn = false;    /* 잠금 해제 뒤 가드가 켜졌는지 */
+  var sawGesture = false;     /* 화면 조작이 한 번이라도 있었는지 */
+  var exitExiting = false;    /* 종료 확인을 받고 실제로 빠져나가는 중인지 */
+  var exitExitTimer = null;
 
+  /* 브라우저가 이 문서를 '사용자 조작이 있었다'고 보는지.
+     안드로이드 Chrome(특히 홈 화면 앱)은 사용자 조작 없이 pushState 로 쌓은 히스토리
+     항목을 뒤로가기에서 건너뛰고 앱을 바로 닫아 버린다(History Manipulation
+     Intervention). 그래서 가드 항목을 쌓을 때 이 상태를 ua:1 로 함께 적어 두고,
+     조작이 없던 때 쌓인 가드는 첫 조작 순간 한 겹 더 쌓아 건너뛰지 못하게 한다. */
+  function userActivated() {
+    var a = navigator.userActivation;
+    if (a && typeof a.hasBeenActive === 'boolean') return a.hasBeenActive;
+    return sawGesture;   /* userActivation 을 모르는 브라우저는 조작 여부로 대신한다 */
+  }
   function pushGuardState() {
-    try { history.pushState({ fmGuard: 1 }, ''); } catch (e) {}
+    var st = { fmGuard: 1 };
+    if (userActivated()) st.ua = 1;
+    try { history.pushState(st, ''); } catch (e) {}
+  }
+  function exitBannerOpen() { return !!(exitConfirmUntil && Date.now() <= exitConfirmUntil); }
+
+  /* 첫 터치·스크롤·키 입력 순간, 사용자 조작 뒤에 쌓은 ua 가드가 없으면 한 겹 더 쌓는다.
+     · 종료 확인 배너가 떠 있는 동안에는 그쪽에서 쌓으므로 건드리지 않는다.
+     · 이미 ua 가드에 서 있으면 그대로 둔다(중복으로 쌓지 않음).
+     · 크게 보기(전체화면) 항목 위에는 쌓지 않는다.
+     리스너는 계속 붙여 두어, 종료 확인 타이머가 만료되거나 크게 보기를 닫은 뒤에도
+     다음 조작에서 ua 가드를 다시 맞춘다. */
+  function ensureUAGuard() {
+    if (!exitGuardOn || bigOn || exitBannerOpen()) return;
+    if (!userActivated()) return;   /* 아직 브라우저가 조작으로 보지 않은 이벤트면 다음 조작을 기다린다 */
+    var st = history.state || {};
+    if (st.fmGuard && st.ua) return;
+    pushGuardState();
+  }
+  function watchFirstGesture() {
+    var opts = { capture: true, passive: true };
+    var on = function () { sawGesture = true; ensureUAGuard(); };
+    document.addEventListener('pointerdown', on, opts);
+    document.addEventListener('touchstart', on, opts);
+    document.addEventListener('mousedown', on, opts);
+    document.addEventListener('keydown', on, opts);
+    document.addEventListener('click', on, opts);
+  }
+  /* 종료 확인을 받은 뒤 실제로 빠져나간다. 가드 항목이 여러 겹 남아 있으면 같은 문서
+     안에서 popstate 가 한 번 더 오므로, 문서를 떠날 때까지 한 칸씩 더 물러난다. */
+  function leaveApp() {
+    exitExiting = true;
+    if (exitExitTimer) clearTimeout(exitExitTimer);
+    exitExitTimer = setTimeout(function () { exitExiting = false; exitExitTimer = null; }, 1500);
+    try { history.back(); } catch (e) { exitExiting = false; }
   }
   function hideExitConfirm() {
     var bar = $('exitBar');
@@ -1675,10 +1725,16 @@
     try { history.back(); } catch (e) { histInternal = false; }
   }
   function initExitHistory() {
+    exitGuardOn = true;
+    watchFirstGesture();
     /* 새로고침으로 이미 가드 항목에 서 있으면 그대로 쓴다(가드가 두 개 쌓이지 않게).
        크게 보기 상태에서 새로고침된 경우에는 그 아래 가드 항목으로 돌아간다. */
     var st = history.state || {};
-    if (st.fmGuard) return;
+    if (st.fmGuard) {
+      /* 사용자 조작 없이 쌓인 옛 가드면, 조작이 이미 있었던 경우에만 ua 가드를 한 겹 더 쌓는다 */
+      if (!st.ua && userActivated()) pushGuardState();
+      return;
+    }
     if (st.big) { internalHistoryBack(); return; }
     pushGuardState();
   }
@@ -1728,6 +1784,8 @@
   function toggleBig() { if (bigOn) exitBig(); else enterBig(); }
   window.addEventListener('popstate', function (ev) {
     if (histInternal) { histInternal = false; return; }
+    /* 종료 확인을 받은 뒤 — 가드가 남아 같은 문서에 머물렀다면 한 칸 더 물러난다 */
+    if (exitExiting) { leaveApp(); return; }
     var st = ev.state || {};
     var wantBig = !!st.big;
 
@@ -1757,9 +1815,9 @@
     }
 
     /* 기본 화면 — 한 번 더 눌러야 실제로 종료 */
-    if (exitConfirmUntil && Date.now() <= exitConfirmUntil) {
+    if (exitBannerOpen()) {
       resetExitConfirm();
-      try { history.back(); } catch (e) {}
+      leaveApp();
       return;
     }
     exitConfirmUntil = Date.now() + EXIT_CONFIRM_MS;
@@ -1767,6 +1825,11 @@
     exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
     showExitConfirm();
     pushGuardState();
+  });
+
+  /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
+  window.addEventListener('pageshow', function (ev) {
+    if (ev.persisted) { exitExiting = false; resetExitConfirm(); }
   });
 
   /* 휴대폰에서는 지도가 화면 아래로 삐져나가지 않게, 남은 높이에 꼭 맞춘다 */
