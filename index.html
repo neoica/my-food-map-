@@ -2875,10 +2875,11 @@
   $('backdrop').addEventListener('click', closeDetail);
   if ($('exitCancel')) $('exitCancel').addEventListener('click', function () { resetExitConfirm(); });
   if ($('exitNow')) $('exitNow').addEventListener('click', function () {
-    /* '종료' 클릭 = 지금 뒤로가기를 한 번 더 누른 것과 동일 (가드까지 빠져나간다) */
-    if (!exitConfirmUntil || Date.now() > exitConfirmUntil) return;
-    hideExitConfirm();
-    try { history.back(); } catch (e) {}
+    /* '종료' 클릭 = 지금 뒤로가기를 한 번 더 누른 것과 동일 (가드가 여러 겹 남아 있어도
+       문서를 떠날 때까지 빠져나간다) */
+    if (!exitBannerOpen()) return;
+    resetExitConfirm();
+    leaveApp();
   });
 
   var qTimer;
