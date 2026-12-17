@@ -488,6 +488,8 @@
   .dir-quick button{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 10px;
     font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dir-quick button:hover{background:var(--mint-soft);color:var(--accent-deep);border-color:var(--naver-line)}
+  .dir-quick .dq-slot{display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:var(--accent-deep);background:var(--accent-soft);border-radius:999px;padding:4px 9px}
+  .dir-quick button.on{background:var(--accent-deep);color:var(--accent-ink);border-color:var(--accent-deep)}
   .dir-plist{list-style:none;margin:7px 0 0;padding:0;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:11px}
   .dir-plist li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
   .dir-plist li:last-child{border-bottom:0}
@@ -942,7 +944,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v10';
+  var APP_VERSION = 'v11';
   /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.
      (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */
   var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };
@@ -2771,7 +2773,11 @@
     renderDirList('');
     try { $('dirQ').focus({ preventScroll: true }); } catch (e) {}
   }
-  function closeDirPick() { var el = $('dirPick'); if (el) el.hidden = true; }
+  function closeDirPick() {
+    var el = $('dirPick'); if (el) el.hidden = true;
+    var qe = $('dirQ');
+    if (qe && document.activeElement === qe) { try { qe.blur(); } catch (e) {} }
+  }
 
   /* 크게 보기에서 길찾기 바를 한 줄 칩으로 접거나 편다 */
   function dirFoldLabel() {
@@ -2796,11 +2802,20 @@
   function renderDirQuick() {
     var q = $('dirQuick');
     if (!q) return;
+    var slotName = dirSlot === 'from' ? '출발' : '도착';
+    var cur = DIR[dirSlot];
     var parts = [];
-    parts.push('<button type="button" data-quick="now">📍 현재 위치</button>');
-    if (PRESETS.home) parts.push('<button type="button" data-quick="home">🏠 집</button>');
-    if (PRESETS.work) parts.push('<button type="button" data-quick="work">🏢 회사</button>');
-    if (S.cur) parts.push('<button type="button" data-quick="cur">🧭 ' + esc(S.cur.name) + '</button>');
+    /* 어느 칸(출발/도착)에 들어가는지 먼저 보여 준다 */
+    parts.push('<span class="dq-slot">' + slotName + ' 자리에 넣기</span>');
+    function qbtn(k, txt) {
+      var on = (k === 'home' || k === 'work') && cur && cur.kind === 'preset' && cur.key === k;
+      return '<button type="button" data-quick="' + k + '"' + (on ? ' class="on" aria-pressed="true"' : '') +
+        ' aria-label="' + esc(txt + ' — ' + slotName + ' 자리에 넣기') + '">' + esc(txt) + '</button>';
+    }
+    parts.push(qbtn('now', '📍 현재 위치'));
+    if (PRESETS.home) parts.push(qbtn('home', '🏠 집'));
+    if (PRESETS.work) parts.push(qbtn('work', '🏢 회사'));
+    if (S.cur) parts.push(qbtn('cur', '🧭 ' + S.cur.name));
     q.innerHTML = parts.join('');
   }
 
@@ -2846,6 +2861,16 @@
     var p = PRESETS[key];
     if (!p) { toast('저장된 위치가 없어요'); return; }
     autoLocEligible = false;
+    /* 길찾기에서 출발·도착 칸을 고르는 중이면 지도 이동 대신 그 칸에 집/회사를 바로 넣는다 */
+    var dp = $('dirPick');
+    if (dp && !dp.hidden && (dirSlot === 'from' || dirSlot === 'to')) {
+      var ep = epFromPreset(key);
+      if (!ep) { toast('저장된 위치가 없어요'); return; }
+      var slotName = dirSlot === 'from' ? '출발' : '도착';
+      applyEndpoint(dirSlot, ep);
+      toast((p.icon ? p.icon + ' ' : '') + (p.label || key) + ' → ' + slotName + '지로 넣었어요');
+      return;
+    }
     if (S.mode !== 'map') setMode('map');
     whenMap(function () { focusPreset(key); });
   }
