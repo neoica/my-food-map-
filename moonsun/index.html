@@ -1665,9 +1665,12 @@
     if (a && typeof a.hasBeenActive === 'boolean') return a.hasBeenActive;
     return sawGesture;   /* userActivation 을 모르는 브라우저는 조작 여부로 대신한다 */
   }
-  function pushGuardState() {
+  function pushGuardState(withUA) {
+    /* ua:1 은 '사용자 조작이 있는 순간에 쌓았다'는 표시.
+       뒤로가기 뒤(popstate)에 쌓는 가드는 Chrome 이 다시 조작으로 쳐주지 않으므로(withUA=false)
+       ua 를 붙이지 않는다 — 대신 다음 조작에서 ensureUAGuard 가 ua 가드를 다시 쌓는다. */
     var st = { fmGuard: 1 };
-    if (userActivated()) st.ua = 1;
+    if (withUA && userActivated()) st.ua = 1;
     try { history.pushState(st, ''); } catch (e) {}
   }
   function exitBannerOpen() { return !!(exitConfirmUntil && Date.now() <= exitConfirmUntil); }
@@ -1683,7 +1686,7 @@
     if (!userActivated()) return;   /* 아직 브라우저가 조작으로 보지 않은 이벤트면 다음 조작을 기다린다 */
     var st = history.state || {};
     if (st.fmGuard && st.ua) return;
-    pushGuardState();
+    pushGuardState(true);   /* 지금이 조작 순간이니 ua 가드로 쌓는다 */
   }
   function watchFirstGesture() {
     var opts = { capture: true, passive: true };
@@ -1734,11 +1737,11 @@
     var st = history.state || {};
     if (st.fmGuard) {
       /* 사용자 조작 없이 쌓인 옛 가드면, 조작이 이미 있었던 경우에만 ua 가드를 한 겹 더 쌓는다 */
-      if (!st.ua && userActivated()) pushGuardState();
+      if (!st.ua && userActivated()) pushGuardState(true);
       return;
     }
     if (st.big) { internalHistoryBack(); return; }
-    pushGuardState();
+    pushGuardState(true);
   }
   function closeOverlaysForBack() {
     var am = $('addModal');
@@ -1808,11 +1811,13 @@
     }
 
     /* 기본 화면에서 뒤로가기 — 열려 있는 모달·시트·길찾기를 먼저 닫는다 */
-    if (closeOverlaysForBack()) { resetExitConfirm(); pushGuardState(); return; }
+    /* 뒤로가기 뒤에 쌓는 가드는 Chrome 이 '조작 있음'으로 쳐주지 않으므로 ua 없이 쌓고,
+       다음 조작에서 ensureUAGuard 가 ua 가드로 다시 쌓는다 */
+    if (closeOverlaysForBack()) { resetExitConfirm(); pushGuardState(false); return; }
     if (DIR && (DIR.from || DIR.to)) {
       DIR.from = null; DIR.to = null; clearRoute(); closeDirPick(); renderDirBar();
       resetExitConfirm();
-      pushGuardState();
+      pushGuardState(false);
       return;
     }
 
@@ -1826,7 +1831,7 @@
     clearTimeout(exitConfirmTimer);
     exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
     showExitConfirm();
-    pushGuardState();
+    pushGuardState(false);
   });
 
   /* 뒤로가기로 앱을 떠났다가 앞으로 가기(bfcache)로 돌아오면 종료 진행 상태를 푼다 */
