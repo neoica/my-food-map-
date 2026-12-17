@@ -319,6 +319,20 @@
     transition:opacity .2s,transform .2s;z-index:60;max-width:80vw;text-align:center;box-shadow:0 8px 24px rgba(20,40,30,.25)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* 뒤로가기 종료 확인 배너 (질문 + 취소/종료 버튼) */
+  .exit-bar{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);
+    background:var(--toast-bg);color:var(--toast-ink);padding:10px 12px 10px 16px;border-radius:18px;
+    font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(20,40,30,.25);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:65}
+  .exit-bar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  .exit-bar .exit-msg{min-width:0}
+  .exit-bar .exit-msg small{display:block;font-size:11.5px;opacity:.82;margin-top:1px}
+  .exit-bar button{flex:none;border:0;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .exit-bar .exit-cancel{background:rgba(255,255,255,.16);color:var(--toast-ink)}
+  .exit-bar .exit-go{background:var(--accent-deep);color:var(--accent-ink)}
+  html[data-locked="1"] .exit-bar{display:none!important}
+
   .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;
     display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:6px}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -330,7 +344,7 @@
   :root[data-theme="dark"] .lock{background-image:radial-gradient(760px 420px at 50% -10%,rgba(30,42,37,.9) 0,rgba(30,42,37,0) 70%)}
   html[data-locked="1"] .lock{display:flex}
   html[data-locked="1"] header.top,html[data-locked="1"] .wrap,html[data-locked="1"] .sheet,
-  html[data-locked="1"] .backdrop,html[data-locked="1"] .toast{display:none !important}
+  html[data-locked="1"] .backdrop,html[data-locked="1"] .toast,html[data-locked="1"] .exit-bar{display:none !important}
   .lock-card{width:100%;max-width:352px;background:var(--card);border:1px solid var(--line);border-radius:22px;
     box-shadow:var(--shadow);padding:26px 22px 20px;text-align:center}
   .lock-mark{width:54px;height:54px;margin:0 auto 12px;border-radius:18px;background:var(--accent-soft);
@@ -894,6 +908,11 @@
   </form>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="exit-bar" id="exitBar" role="alertdialog" aria-label="종료 확인" aria-hidden="true">
+  <span class="exit-msg" id="exitBarMsg">지도를 종료할까요?<small>한 번 더 뒤로가기를 누르면 종료됩니다</small></span>
+  <button class="exit-cancel" id="exitCancel" type="button">취소</button>
+  <button class="exit-go" id="exitNow" type="button">종료</button>
+</div>
 
 <script>
 (function () {
@@ -1624,7 +1643,7 @@
   /* ---------- ⬅ 뒤로가기 두 번으로 종료 (기본 화면일 때만) ----------
      잠금 해제 후 히스토리에 가드 항목을 하나 쌓아 둔다. 뒤로가기가 들어오면
      · 크게 보기·모달·하단 시트·길찾기 고르기/경로가 열려 있으면 그것만 먼저 닫고,
-     · 기본 화면이면 "한 번 더 뒤로가기를 누르면 종료됩니다" 안내를 2.3초 띄우고
+     · 기본 화면이면 "지도를 종료할까요?" 배너(취소/종료 버튼 포함)를 2.3초 띄우고
        history.pushState 로 막아 둔다. 안내 중 한 번 더 뒤로가기를 누르면 가드를 풀고
        history.back() 으로 실제로 빠져나간다. */
   var EXIT_CONFIRM_MS = 2300;
@@ -1633,9 +1652,24 @@
   function pushGuardState() {
     try { history.pushState({ fmGuard: 1 }, ''); } catch (e) {}
   }
+  function hideExitConfirm() {
+    var bar = $('exitBar');
+    if (!bar) return;
+    bar.classList.remove('show');
+    bar.setAttribute('aria-hidden', 'true');
+  }
+  function showExitConfirm() {
+    var bar = $('exitBar');
+    if (!bar) return;
+    var t = $('toast');
+    if (t) t.classList.remove('show');
+    bar.classList.add('show');
+    bar.setAttribute('aria-hidden', 'false');
+  }
   function resetExitConfirm() {
     exitConfirmUntil = 0;
     if (exitConfirmTimer) { clearTimeout(exitConfirmTimer); exitConfirmTimer = null; }
+    hideExitConfirm();
   }
   function internalHistoryBack() {
     histInternal = true;
@@ -1732,8 +1766,8 @@
     }
     exitConfirmUntil = Date.now() + EXIT_CONFIRM_MS;
     clearTimeout(exitConfirmTimer);
-    exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; }, EXIT_CONFIRM_MS);
-    toast('한 번 더 뒤로가기를 누르면 종료됩니다', EXIT_CONFIRM_MS);
+    exitConfirmTimer = setTimeout(function () { exitConfirmUntil = 0; exitConfirmTimer = null; hideExitConfirm(); }, EXIT_CONFIRM_MS);
+    showExitConfirm();
     pushGuardState();
   });
 
@@ -2778,6 +2812,13 @@
   paneBody.addEventListener('input', onTagFeeInput);
   sheetBody.addEventListener('input', onTagFeeInput);
   $('backdrop').addEventListener('click', closeDetail);
+  if ($('exitCancel')) $('exitCancel').addEventListener('click', function () { resetExitConfirm(); });
+  if ($('exitNow')) $('exitNow').addEventListener('click', function () {
+    /* '종료' 클릭 = 지금 뒤로가기를 한 번 더 누른 것과 동일 (가드까지 빠져나간다) */
+    if (!exitConfirmUntil || Date.now() > exitConfirmUntil) return;
+    hideExitConfirm();
+    try { history.back(); } catch (e) {}
+  });
 
   var qTimer;
   $('q').addEventListener('input', function () {
