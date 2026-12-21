@@ -809,6 +809,7 @@
     <section id="secLayout">
       <div class="list-head">
         <b id="resCount">—</b><span id="resLabel">곳</span>
+        <button id="clearDeletedBtn" class="del-custom" type="button" hidden style="margin-left:6px">🗑 폴더 비우기</button>
         <span class="right" id="resNote"></span>
       </div>
       <div id="mapView" hidden>
@@ -945,11 +946,12 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v12';
+  var APP_VERSION = 'v13';
   /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.
      (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */
   var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'moonsun.custom_places.v1';
+  var DELETED_KEY = 'moonsun.deleted_places.v1';
   var PAGE = 40;
 
   var S = {
@@ -960,6 +962,7 @@
   };
   var fav = loadMap(LSK.fav), vis = loadMap(LSK.vis);
   var userTags = loadMap(LSK.tags);   // { [id]: { kids, parking, room, corkage: 'free'|'paid'|'no', fee } } — 이 기기에만
+  var deletedPlaces = loadMap(DELETED_KEY); // { [id]: timestamp } — 확인 후 삭제한 장소(이 기기)
   var tagVer = 0;                     // 태그가 바뀌면 올려 캐시를 새로 만든다
   var customPlaces = loadCustomPlaces();
   var dataRaw = [];
@@ -1007,7 +1010,8 @@
     var custom = customPlaces.slice().sort(function (a, b) {
       return (b.createdAt || 0) - (a.createdAt || 0);
     }).map(customToRaw);
-    S.raw = custom.concat(dataRaw);
+    var baseRaw = dataRaw.filter(function (r) { return !deletedPlaces[r.id]; });
+    S.raw = custom.concat(baseRaw);
   }
   function nf(n) { return (n || 0).toLocaleString('ko-KR'); }
   function norm(s) { return (s || '').toLowerCase().replace(/\s+/g, ''); }
@@ -1402,6 +1406,16 @@
     if (end < S.view.length) $('moreBtn').textContent = '더 보기 (' + nf(S.view.length - end) + '곳 남음)';
     $('resCount').textContent = nf(S.view.length);
     $('resNote').textContent = S.view.length ? (S.mode === 'map' ? nf(S.view.length) + '곳' : (nf(end) + '곳 표시' + (S.dedupe ? ' · 중복 묶음' : ''))) : '';
+    var cdb = $('clearDeletedBtn');
+    if (cdb) {
+      var showClearDel = !!(S.ready && S.folder === '🗑️ 삭제된 장소' && S.view.length > 0);
+      cdb.hidden = !showClearDel;
+      if (!showClearDel) {
+        cdb.classList.remove('confirming');
+        cdb.textContent = '🗑 폴더 비우기';
+        clearTimeout(cdb._t);
+      }
+    }
     /* 목록 맨 위 한 줄: 결과가 있어도 바로 네이버로 이어 찾을 수 있게 */
     var lm = $('listNaver');
     if (lm) {
@@ -1538,7 +1552,11 @@
       '</div>' +
       '<div class="d-foot">' +
         '<button class="copy" type="button" data-act="copy">주소 복사</button>' +
-        (it.custom ? '<button class="del-custom" type="button" data-act="delete-custom">🗑 삭제</button>' : '') +
+        (it.custom
+          ? '<button class="del-custom" type="button" data-act="delete-custom">🗑 삭제</button>'
+          : ((it.closed || it.folders.indexOf('🗑️ 삭제된 장소') >= 0)
+            ? '<button class="del-custom" type="button" data-act="delete-place">🗑 확인 후 삭제</button>'
+            : '')) +
         '<span class="small" style="font-size:11.5px;color:var(--muted2)">' + esc(it.lat ? it.lat + ', ' + it.lon : '') + '</span>' +
       '</div>';
   }
@@ -1687,6 +1705,19 @@
           return;
         }
         deleteCustomPlace(id);
+        return;
+      }
+      if (actName === 'delete-place') {
+        if (!act.classList.contains('confirming')) {
+          act.classList.add('confirming');
+          act.textContent = '한 번 더 누르면 삭제';
+          clearTimeout(act._t);
+          act._t = setTimeout(function () {
+            if (act.isConnected) { act.classList.remove('confirming'); act.textContent = '🗑 확인 후 삭제'; }
+          }, 15000);
+          return;
+        }
+        deletePlace(id);
         return;
       }
     }
@@ -3174,8 +3205,59 @@
     refresh(false);
     toast('⭐ 내가 추가한 곳을 삭제했어요');
   }
+  function deletePlace(id) {
+    deletedPlaces[id] = Date.now();
+    saveMap(DELETED_KEY, deletedPlaces);
+    if (hasFav(id)) { delete fav[id]; saveMap(LSK.fav, fav); }
+    if (hasVis(id)) { delete vis[id]; saveMap(LSK.vis, vis); }
+    if (S.cur && S.cur.id === id) closeDetail();
+    rebuildRaw();
+    build();
+    populate();
+    refresh(false);
+    toast('🗑 목록에서 삭제했어요');
+  }
+  function clearDeletedFolder() {
+    var ids = [];
+    for (var i = 0; i < S.view.length; i++) {
+      var it = S.view[i];
+      if (!it.custom) ids.push(it.id);
+    }
+    if (!ids.length) return;
+    var now = Date.now();
+    ids.forEach(function (id) {
+      deletedPlaces[id] = now;
+      if (hasFav(id)) delete fav[id];
+      if (hasVis(id)) delete vis[id];
+    });
+    saveMap(DELETED_KEY, deletedPlaces);
+    saveMap(LSK.fav, fav);
+    saveMap(LSK.vis, vis);
+    if (S.cur && deletedPlaces[S.cur.id]) closeDetail();
+    rebuildRaw();
+    build();
+    populate();
+    refresh(false);
+    toast('🗑 ' + nf(ids.length) + '곳을 모두 삭제했어요');
+  }
 
   /* ---------- wiring ---------- */
+  if ($('clearDeletedBtn')) $('clearDeletedBtn').addEventListener('click', function () {
+    var btn = $('clearDeletedBtn');
+    if (!btn.classList.contains('confirming')) {
+      btn.classList.add('confirming');
+      btn.textContent = '한 번 더 누르면 ' + nf(S.view.length) + '곳 전부 삭제';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function () {
+        if (btn.isConnected) { btn.classList.remove('confirming'); btn.textContent = '🗑 폴더 비우기'; }
+      }, 15000);
+      return;
+    }
+    btn.classList.remove('confirming');
+    btn.textContent = '🗑 폴더 비우기';
+    clearTimeout(btn._t);
+    clearDeletedFolder();
+  });
   list.addEventListener('click', handleClick);
   paneBody.addEventListener('click', handleClick);
   sheetBody.addEventListener('click', handleClick);

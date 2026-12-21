@@ -1,7 +1,7 @@
 /* 내 맛집 지도 — 오프라인 캐시 (앱 셸)
    places.enc.json(2.9MB)은 install 에서 미리 받지 않고 fetch 의 cacheFirst 가 받아 캐시한다 —
    새 버전 설치가 수십 ms 만에 끝나 skipWaiting → controllerchange → 새로고침이 바로 된다. */
-const VERSION = 'foodmap-v24';
+const VERSION = 'foodmap-v25';
 const SHELL = [
   './',
   './index.html',

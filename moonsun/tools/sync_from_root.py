@@ -17,8 +17,8 @@ SRC = ROOT / "index.html"
 DST = MOONSUN / "index.html"
 
 REPLACEMENTS = [
-    # --- 헤더 부제 옆 앱 버전 (상위 v24 → 문썬 v12) ---
-    ("  var APP_VERSION = 'v24';", "  var APP_VERSION = 'v12';", 1),
+    # --- 헤더 부제 옆 앱 버전 (상위 v25 → 문썬 v13) ---
+    ("  var APP_VERSION = 'v25';", "  var APP_VERSION = 'v13';", 1),
     # --- 문서 머리 ---
     ("<title>내 맛집 지도</title>",
      "<title>문썬 맛집지도</title>", 1),
@@ -66,6 +66,8 @@ REPLACEMENTS = [
      "  var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };", 1),
     ("  var CUSTOM_KEY = 'foodmap.custom_places.v1';",
      "  var CUSTOM_KEY = 'moonsun.custom_places.v1';", 1),
+    ("  var DELETED_KEY = 'foodmap.deleted_places.v1';",
+     "  var DELETED_KEY = 'moonsun.deleted_places.v1';", 1),
     # --- 상세 패널 라벨 ---
     ("    rows += rowHtml('업종', esc(it.cat));",
      "    rows += rowHtml('동네·역', esc(it.cat));", 1),
