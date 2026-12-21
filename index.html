@@ -408,35 +408,36 @@
      지도 배경(연한 초록 공원·회백색 도로·하늘색 하천)과 색이 묻히지 않도록
      맛집 핀은 파스텔 코랄, 가본 곳은 파스텔 블루, 찜은 파스텔 로즈로 채우고
      굵은 흰 테두리 + 은은한 그림자로 배경에서 떠 보이게 한다. */
-  .mk{position:relative;display:block;width:22px;height:22px;overflow:visible}
+  .mk{position:relative;display:block;width:22px;height:22px;overflow:visible;contain:layout style}
   .mk .pin{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;
     background:var(--pin);border:2.5px solid #fff;
-    box-shadow:0 2px 7px rgba(120,48,22,.32),0 0 0 1.5px rgba(255,126,103,.34);
-    transition:transform .12s ease,box-shadow .12s ease}
-  .mk.vis .pin{background:var(--pin-vis);box-shadow:0 2px 7px rgba(14,66,110,.32),0 0 0 1.5px rgba(75,163,227,.34)}
-  .mk.fav .pin{background:var(--pin-fav);box-shadow:0 2px 8px rgba(150,32,68,.34),0 0 0 2px rgba(242,107,138,.34)}
+    box-shadow:0 2px 5px rgba(120,48,22,.28);
+    transition:transform .12s ease}
+  #map.map-moving .mk .pin{transition:none}
+  .mk.vis .pin{background:var(--pin-vis);box-shadow:0 2px 5px rgba(14,66,110,.28)}
+  .mk.fav .pin{background:var(--pin-fav);box-shadow:0 2px 6px rgba(150,32,68,.30)}
   .mk.closed .pin{opacity:.5}
   .mk.sel{z-index:5}
   .mk.sel .pin{transform:scale(1.24);
-    box-shadow:0 3px 11px rgba(120,48,22,.38),0 0 0 4px rgba(255,255,255,.94),0 0 0 7px rgba(255,126,103,.42)}
+    box-shadow:0 3px 9px rgba(120,48,22,.36),0 0 0 3.5px rgba(255,255,255,.94)}
 
   /* 🏷️ 확대하면 핀 옆에 식당 이름 — 굴림체 흰 배지 + 얇은 파스텔 테두리 + 은은한 그림자 */
   .mk .lbl{position:absolute;left:22px;top:50%;transform:translateY(-50%);
     background:var(--label-bg);color:var(--text);border:1px solid var(--label-line);border-radius:9px;
     padding:2px 8px;font-family:var(--font-body);font-size:12px;font-weight:700;line-height:1.5;letter-spacing:-.3px;
     text-align:left;white-space:nowrap;max-width:136px;overflow:hidden;text-overflow:ellipsis;
-    box-shadow:0 2px 8px rgba(32,48,40,.18),0 0 0 1px rgba(255,255,255,.55);
+    box-shadow:0 1px 4px rgba(32,48,40,.16);
     cursor:pointer;user-select:none;-webkit-user-select:none}
   .mk.left .lbl{left:auto;right:22px}
   .mk .lbl .lm{font-style:normal;margin-right:4px;font-size:11px;letter-spacing:-.4px}
-  :root[data-theme="dark"] .mk .lbl{box-shadow:0 2px 9px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.07)}
+  :root[data-theme="dark"] .mk .lbl{box-shadow:0 2px 6px rgba(0,0,0,.5)}
 
   /* 🔢 클러스터 배지 — 지도 위 글자에 묻히지 않는 파스텔 배지 */
-  .ck{display:grid;place-items:center;width:40px;height:40px;overflow:visible}
+  .ck{display:grid;place-items:center;width:40px;height:40px;overflow:visible;contain:layout style}
   .ck b{display:inline-flex;align-items:center;justify-content:center;min-width:31px;height:31px;padding:0 9px;
-    border-radius:999px;background:var(--cluster-bg);color:var(--cluster-ink);border:1.6px solid var(--cluster-line);
+    border-radius:999px;background:var(--cluster-bg);color:var(--cluster-ink);border:1.8px solid var(--cluster-line);
     font-family:var(--font-body);font-size:12.5px;font-weight:800;line-height:1;
-    box-shadow:0 3px 12px rgba(32,48,40,.22),0 0 0 3px var(--cluster-ring)}
+    box-shadow:0 2px 6px rgba(32,48,40,.2)}
   .me-pin{display:block;width:16px;height:16px;border-radius:50%;background:#4E8FD8;border:3px solid #fff;
     box-shadow:0 0 0 6px rgba(78,143,216,.22)}
   /* 다크 모드에서 네이버 지도 저작권 표시가 어두운 지도에 묻히지 않게 */
@@ -944,7 +945,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v23';
+  var APP_VERSION = 'v24';
   var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var PAGE = 40;
@@ -1268,6 +1269,22 @@
     }
     S.view = out;
     S.shown = PAGE;
+    /* 지도용 중복 제거·공간 격자 인덱스 (0.05도 ≈ 5km 칸) — 이동/확대마다 6,500건을 다시 훑지 않기 위함 */
+    var vPts = [], vIdSet = Object.create(null), vGrid = Object.create(null), p, gk;
+    for (i = 0; i < out.length; i++) {
+      it = out[i];
+      if (vIdSet[it.id]) continue;
+      vIdSet[it.id] = 1;
+      p = coordOf(it);
+      if (!p) continue;
+      vPts.push(it);
+      gk = Math.floor(p[0] * 20) + ':' + Math.floor(p[1] * 20);
+      if (!vGrid[gk]) vGrid[gk] = [it];
+      else vGrid[gk].push(it);
+    }
+    S.viewPts = vPts;
+    S.viewIdSet = vIdSet;
+    S.grid = vGrid;
   }
 
   /* ---------- 🔎 지도 위 작은 검색 결과 목록 ---------- */
@@ -1689,7 +1706,7 @@
      같은 칸에 든 핀은 개수 배지로 묶고, 낱개로 남은 핀에만 확대 시
      굴림체 이름표를 붙인다. 지도 이동·확대가 끝날 때(idle)마다 다시 그린다. */
   var map = null, meMark = null;
-  var pinMarkers = [];
+  var activeSingles = Object.create(null), activeClusters = [], markerPool = [], extraSelMark = null;
   var pendingFit = true, mapAuthFailed = false;
   var autoLocEligible = true, autoLocStarted = false, myPos = null, tempAddMark = null, addPoint = null;
   var lastFit = null;      // 마지막 범위 맞추기 — idle에서 배율 검증용
@@ -1700,9 +1717,14 @@
   var LABEL_MAX = 60;      // 한 화면에 붙이는 이름표 최대 개수
 
   function coordOf(it) {
+    if (it._coord !== undefined) return it._coord;
     var la = parseFloat(it.lat), lo = parseFloat(it.lon);
-    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return null;
-    return [la, lo];
+    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) {
+      it._coord = null;
+      return null;
+    }
+    it._coord = [la, lo];
+    return it._coord;
   }
   function naverLoaded() { return !!(window.naver && window.naver.maps && window.naver.maps.Map); }
   function llOf(p) { return new naver.maps.LatLng(p[0], p[1]); }
@@ -2061,6 +2083,8 @@
       return false;
     }
     naver.maps.Event.addListener(map, 'idle', function () {
+      var el = $('map');
+      if (el) el.classList.remove('map-moving');
       if (S.mode !== 'map') return;
       /* 배율이 덜 잡힌 상태에서 범위를 맞추면 화면이 넓게 풀리므로,
          idle이 한 번 돌 때 배율을 검증하고 어긋나면 한 번 다시 맞춘다. */
@@ -2071,8 +2095,14 @@
       }
       queueRender();
     });
+    function markMapMoving() {
+      var el = $('map');
+      if (el) el.classList.add('map-moving');
+      if (renderTick) { window.cancelAnimationFrame(renderTick); renderTick = null; }
+    }
     /* 지도 빈 곳 길게 누르기(longtap)·우클릭(rightclick)으로 내 장소 추가 */
-    naver.maps.Event.addListener(map, 'dragstart', function () { autoLocEligible = false; });
+    naver.maps.Event.addListener(map, 'dragstart', function () { autoLocEligible = false; markMapMoving(); });
+    naver.maps.Event.addListener(map, 'zoom_changed', markMapMoving);
     naver.maps.Event.addListener(map, 'rightclick', handleMapAddPoint);
     naver.maps.Event.addListener(map, 'longtap', handleMapAddPoint);
     var mapEl = $('map');
@@ -2222,33 +2252,32 @@
     return '<span class="' + cls + '"><span class="pin"></span>' + label + '</span>';
   }
 
-  function addPin(it, ll, side, withLabel) {
-    var m = new naver.maps.Marker({
-      position: ll, map: map, clickable: true, cursor: 'pointer',
-      title: it.name || '',
-      zIndex: (pinKind(it) || (S.cur && S.cur.id === it.id)) ? 140 : 100,
-      icon: { content: pinIcon(it, side, withLabel), size: new naver.maps.Size(22, 22), anchor: new naver.maps.Point(11, 11) }
-    });
-    naver.maps.Event.addListener(m, 'click', function () { showDetail(it, false); });
-    pinMarkers.push(m);
+  function pinSig(it, side, withLabel) {
+    var a = withLabel ? attrs(it) : null;
+    var am = a ? ((a.corkage === 'free' ? 'F' : (a.corkage === 'paid' ? 'P' : '')) + (a.kids ? 'K' : '') + (a.parking ? 'R' : '') + (a.room ? 'M' : '')) : '';
+    return pinKind(it) + '|' + (it.custom ? 1 : 0) + '|' + (it.closed ? 1 : 0) + '|' + (side || '') + '|' + (withLabel ? 1 : 0) + '|' + (S.cur && S.cur.id === it.id ? 1 : 0) + '|' + am + '|' + (it.name || '');
   }
 
-  function addCluster(g) {
-    var m = new naver.maps.Marker({
-      position: g.ll, map: map, clickable: true, cursor: 'pointer', zIndex: 90,
-      icon: {
-        content: '<span class="ck"><b>' + g.items.length + '</b></span>',
-        size: new naver.maps.Size(40, 40), anchor: new naver.maps.Point(20, 20)
-      }
-    });
-    naver.maps.Event.addListener(m, 'click', function () {
-      map.morph(g.ll, Math.min(19, map.getZoom() + (g.items.length > 10 ? 2 : 3)));
-    });
-    pinMarkers.push(m);
+  function acquireMarker() {
+    var m = markerPool.pop();
+    if (m) return m;
+    m = new naver.maps.Marker({ position: llOf([KOREA.lat, KOREA.lng]), map: map, clickable: true, cursor: 'pointer', visible: false });
+    naver.maps.Event.addListener(m, 'click', function () { if (m._fmClick) m._fmClick(); });
+    return m;
   }
 
-  /* 지금 화면(경계) 안의 장소를 68px 칸 단위로 묶는다 — 칸 수가 화면 크기로
-     한정되므로 수천 곳이어도 한 번에 그리는 마커는 수백 개를 넘지 않는다. */
+  function releaseMarker(m) {
+    m._fmClick = null;
+    if (markerPool.length < 180) {
+      try { m.setVisible(false); } catch (e) {}
+      markerPool.push(m);
+    } else {
+      try { m.setMap(null); } catch (e) {}
+    }
+  }
+
+  /* 지금 화면(경계) 안의 장소를 68px 칸 단위로 묶는다 — 공간 격자(0.05도)로
+     화면 근처 장소만 훑고, 기존 마커를 재사용해 확대·이동이 매끄럽다. */
   var VIEW = null;   // 최근 화면 경계 (선택한 곳을 따로 찍을 때 사용)
   function visibleGroups() {
     var el = map.getElement();
@@ -2261,22 +2290,40 @@
     VIEW = { lat0: lat0, lat1: lat1, lng0: lng0, lng1: lng1 };
     var dLat = (lat1 - lat0) || 1e-6, dLng = (lng1 - lng0) || 1e-6;
     var cols = Math.max(1, Math.ceil(w / CELL_PX)), rows = Math.max(1, Math.ceil(h / CELL_PX));
-    var groups = [], index = Object.create(null), seen = Object.create(null);
+    var groups = [], index = Object.create(null);
     var i, it, p, k, g, cx, cy;
-    for (i = 0; i < S.view.length; i++) {
-      it = S.view[i];
-      if (seen[it.id]) continue;
-      p = coordOf(it);
-      if (!p) continue;
-      if (p[0] < lat0 || p[0] > lat1 || p[1] < lng0 || p[1] > lng1) continue;
-      seen[it.id] = 1;
-      cx = Math.floor((p[1] - lng0) / dLng * cols);
-      cy = Math.floor((lat1 - p[0]) / dLat * rows);
+
+    function pushItem(item, pt) {
+      cx = Math.floor((pt[1] - lng0) / dLng * cols);
+      cy = Math.floor((lat1 - pt[0]) / dLat * rows);
       k = cx + ':' + cy;
       g = index[k];
       if (!g) { g = index[k] = { key: k, items: [], sLat: 0, sLng: 0, cx: cx }; groups.push(g); }
-      g.items.push(it); g.sLat += p[0]; g.sLng += p[1];
+      g.items.push(item); g.sLat += pt[0]; g.sLng += pt[1];
     }
+
+    if (S.grid && dLat <= 2.5 && dLng <= 2.5) {
+      var gy0 = Math.floor(lat0 * 20), gy1 = Math.floor(lat1 * 20);
+      var gx0 = Math.floor(lng0 * 20), gx1 = Math.floor(lng1 * 20);
+      var gy, gx, cell;
+      for (gy = gy0; gy <= gy1; gy++) {
+        for (gx = gx0; gx <= gx1; gx++) {
+          cell = S.grid[gy + ':' + gx];
+          if (!cell) continue;
+          for (i = 0; i < cell.length; i++) {
+            it = cell[i]; p = it._coord;
+            if (p[0] >= lat0 && p[0] <= lat1 && p[1] >= lng0 && p[1] <= lng1) pushItem(it, p);
+          }
+        }
+      }
+    } else {
+      var ptsArr = S.viewPts || [];
+      for (i = 0; i < ptsArr.length; i++) {
+        it = ptsArr[i]; p = it._coord;
+        if (p[0] >= lat0 && p[0] <= lat1 && p[1] >= lng0 && p[1] <= lng1) pushItem(it, p);
+      }
+    }
+
     for (i = 0; i < groups.length; i++) {
       g = groups[i];
       var cLat = g.sLat / g.items.length, cLng = g.sLng / g.items.length;
@@ -2291,24 +2338,20 @@
 
   /* 필터에 걸린 곳 중 좌표가 있는 곳의 수 (지도 밖 포함) */
   function inFilter(id) {
-    for (var i = 0; i < S.view.length; i++) if (S.view[i].id === id) return true;
-    return false;
+    return !!(S.viewIdSet && S.viewIdSet[id]);
   }
 
   function plottedCount() {
-    var seen = Object.create(null), n = 0, i, it;
-    for (i = 0; i < S.view.length; i++) {
-      it = S.view[i];
-      if (seen[it.id]) continue;
-      seen[it.id] = 1;
-      if (coordOf(it)) n++;
-    }
-    return n;
+    return S.viewPts ? S.viewPts.length : 0;
   }
 
   function clearMarkers() {
-    for (var i = 0; i < pinMarkers.length; i++) { try { pinMarkers[i].setMap(null); } catch (e) {} }
-    pinMarkers = [];
+    var k;
+    for (k in activeSingles) { releaseMarker(activeSingles[k].m); }
+    activeSingles = Object.create(null);
+    for (var i = 0; i < activeClusters.length; i++) { releaseMarker(activeClusters[i].m); }
+    activeClusters = [];
+    if (extraSelMark) { releaseMarker(extraSelMark); extraSelMark = null; }
   }
 
   function queueRender() {
@@ -2345,9 +2388,18 @@
     return null;
   }
 
+  var PIN_SIZE = null, PIN_ANCHOR = null, CK_SIZE = null, CK_ANCHOR = null;
+  function ensureSizes() {
+    if (PIN_SIZE) return;
+    PIN_SIZE = new naver.maps.Size(22, 22);
+    PIN_ANCHOR = new naver.maps.Point(11, 11);
+    CK_SIZE = new naver.maps.Size(40, 40);
+    CK_ANCHOR = new naver.maps.Point(20, 20);
+  }
+
   function renderMarkers() {
     if (!map || !naverLoaded()) return;
-    clearMarkers();
+    ensureSizes();
     var groups = visibleGroups();
     var zoom = map.getZoom();
     var singles = [], clusters = [], shown = Object.create(null), i;
@@ -2355,21 +2407,86 @@
     var labelsOn = zoom >= LABEL_ZOOM && singles.length <= LABEL_MAX;
     var pts = [], placed = [];
     for (i = 0; i < singles.length; i++) pts.push({ x: singles[i].px, y: singles[i].py });
-    for (i = 0; i < clusters.length; i++) addCluster(clusters[i]);
+
+    /* 1. 낱개 핀 — 이미 화면에 있는 핀은 아이콘 상태가 같으면 건드리지 않는다 */
+    var nextSingles = Object.create(null), oldEntry, m, sig, side, zi;
     for (i = 0; i < singles.length; i++) {
       var it = singles[i].items[0];
       shown[it.id] = 1;
-      var side = null;
+      side = null;
       if (labelsOn && String(it.name || '').trim()) side = labelFits(singles[i], placed, pts);
-      addPin(it, singles[i].ll, side || singles[i].side, !!side);
-    }
-    /* 지금 고른 장소가 클러스터에 묻혀 있으면 강조 핀을 따로 한 장 더 올린다 */
-    if (S.cur && !shown[S.cur.id] && VIEW && inFilter(S.cur.id)) {
-      var cp = coordOf(S.cur);
-      if (cp && cp[0] >= VIEW.lat0 && cp[0] <= VIEW.lat1 && cp[1] >= VIEW.lng0 && cp[1] <= VIEW.lng1) {
-        addPin(S.cur, llOf(cp), 'right', true);
+      var effSide = side || singles[i].side;
+      var withLabel = !!side;
+      sig = pinSig(it, effSide, withLabel);
+      zi = (pinKind(it) || (S.cur && S.cur.id === it.id)) ? 140 : 100;
+
+      oldEntry = activeSingles[it.id];
+      if (oldEntry) {
+        delete activeSingles[it.id];
+        m = oldEntry.m;
+        if (oldEntry.sig !== sig) {
+          m.setIcon({ content: pinIcon(it, effSide, withLabel), size: PIN_SIZE, anchor: PIN_ANCHOR });
+          m.setZIndex(zi);
+          oldEntry.sig = sig;
+        }
+        m._fmClick = (function (item) { return function () { showDetail(item, false); }; })(it);
+        nextSingles[it.id] = oldEntry;
+      } else {
+        m = acquireMarker();
+        m.setPosition(singles[i].ll);
+        m.setIcon({ content: pinIcon(it, effSide, withLabel), size: PIN_SIZE, anchor: PIN_ANCHOR });
+        m.setZIndex(zi);
+        m.setVisible(true);
+        m._fmClick = (function (item) { return function () { showDetail(item, false); }; })(it);
+        nextSingles[it.id] = { m: m, sig: sig };
       }
     }
+    var k;
+    for (k in activeSingles) releaseMarker(activeSingles[k].m);
+    activeSingles = nextSingles;
+
+    /* 2. 클러스터 배지 — 기존 배지를 재사용해 DOM 생성 비용을 없앤다 */
+    var nextClusters = [];
+    for (i = 0; i < clusters.length; i++) {
+      var g = clusters[i];
+      var cnt = g.items.length;
+      var prev = i < activeClusters.length ? activeClusters[i] : null;
+      if (prev) {
+        m = prev.m;
+        m.setPosition(g.ll);
+        if (prev.cnt !== cnt) {
+          m.setIcon({ content: '<span class="ck"><b>' + cnt + '</b></span>', size: CK_SIZE, anchor: CK_ANCHOR });
+        }
+      } else {
+        m = acquireMarker();
+        m.setPosition(g.ll);
+        m.setIcon({ content: '<span class="ck"><b>' + cnt + '</b></span>', size: CK_SIZE, anchor: CK_ANCHOR });
+        m.setZIndex(90);
+        m.setVisible(true);
+      }
+      m._fmClick = (function (grp) {
+        return function () { map.morph(grp.ll, Math.min(19, map.getZoom() + (grp.items.length > 10 ? 2 : 3))); };
+      })(g);
+      nextClusters.push({ m: m, cnt: cnt });
+    }
+    for (i = clusters.length; i < activeClusters.length; i++) releaseMarker(activeClusters[i].m);
+    activeClusters = nextClusters;
+
+    /* 3. 지금 고른 장소가 클러스터에 묻혀 있으면 강조 핀을 따로 한 장 더 올린다 */
+    var needExtra = !!(S.cur && !shown[S.cur.id] && VIEW && inFilter(S.cur.id));
+    var cp = needExtra ? coordOf(S.cur) : null;
+    if (cp && cp[0] >= VIEW.lat0 && cp[0] <= VIEW.lat1 && cp[1] >= VIEW.lng0 && cp[1] <= VIEW.lng1) {
+      if (!extraSelMark) extraSelMark = acquireMarker();
+      extraSelMark.setPosition(llOf(cp));
+      extraSelMark.setIcon({ content: pinIcon(S.cur, 'right', true), size: PIN_SIZE, anchor: PIN_ANCHOR });
+      extraSelMark.setZIndex(140);
+      extraSelMark.setVisible(true);
+      extraSelMark._fmClick = (function (item) { return function () { showDetail(item, false); }; })(S.cur);
+    } else if (extraSelMark) {
+      releaseMarker(extraSelMark);
+      extraSelMark = null;
+    }
+
     var total = plottedCount();
     if (!total) showMapNote(S.view.length ? '좌표가 있는 곳이 없어요' : '조건에 맞는 곳이 없어요');
     else hideMapNote();
@@ -3169,8 +3286,12 @@
     applyEndpoint(dirSlot, ep);
   });
   if ($('dirQ')) $('dirQ').addEventListener('input', function () { renderDirList(this.value); });
+  var resizeTimer = null;
   window.addEventListener('resize', function () {
-    if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); }
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); }
+    }, 120);
   });
   window.addEventListener('orientationchange', function () {
     setTimeout(function () { if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); } }, 250);
