@@ -316,6 +316,42 @@
   .grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
   @media (min-width:900px){ .sheet,.backdrop{display:none!important} }
 
+  /* ---------- 🔢 겹친 핀(클러스터) 선택 목록 ---------- */
+  .pbackdrop{position:fixed;inset:0;background:rgba(32,48,40,.28);opacity:0;pointer-events:none;transition:opacity .2s;z-index:74}
+  .pbackdrop.open{opacity:1;pointer-events:auto}
+  .psheet{position:fixed;left:0;right:0;bottom:0;z-index:75;background:var(--card);border-radius:24px 24px 0 0;
+    box-shadow:0 -10px 40px rgba(32,48,40,.18);transform:translateY(102%);transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s;
+    max-height:78vh;overflow:auto;padding-bottom:calc(10px + env(safe-area-inset-bottom));visibility:hidden}
+  .psheet.open{transform:none;visibility:visible}
+  .pick-head{display:flex;align-items:flex-start;gap:8px;padding:14px 16px 0}
+  .pick-title{flex:1;min-width:0;font-family:var(--font-title);font-size:17px;font-weight:700;letter-spacing:-.4px;line-height:1.35}
+  .pick-title b{color:var(--accent-deep);font-weight:800}
+  .pick-sub{margin:3px 16px 10px;font-size:11.5px;color:var(--muted2)}
+  .pick-x{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer;font-size:12px}
+  .pk-list{list-style:none;margin:0;padding:0 10px 6px;display:grid;gap:8px}
+  .pk-row{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;text-align:left;cursor:pointer;color:var(--text);font:inherit}
+  .pk-row:hover,.pk-row:focus-visible{border-color:var(--accent);background:var(--mint-soft);outline:none}
+  .pk-row:active{transform:scale(.99)}
+  .pk-main{flex:1;min-width:0;display:grid;gap:5px}
+  .pk-name{font-size:14.5px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+  .pk-meta{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pk-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .pk-chips .chip{font-size:10.5px;padding:2px 8px}
+  .pk-status{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .pk-st{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 7px;white-space:nowrap}
+  .pk-st.fav{background:var(--rose-soft);color:var(--rose-ink)}
+  .pk-st.vis{background:var(--accent-soft);color:var(--accent-deep)}
+  .pk-st.custom{background:var(--butter-soft);color:var(--butter-ink)}
+  .pk-st.closed{background:var(--bg2);color:var(--muted);border:1px solid var(--line)}
+  .pk-chev{flex:none;color:var(--muted2);font-size:16px;line-height:1}
+  @media (min-width:900px){
+    .psheet{left:50%;right:auto;bottom:auto;top:50%;width:min(430px,calc(100vw - 32px));max-height:min(72vh,600px);
+      border-radius:20px;transform:translate(-50%,-46%) scale(.98);opacity:0;
+      transition:transform .18s,opacity .18s,visibility .18s;box-shadow:0 18px 60px rgba(20,40,30,.3)}
+    .psheet.open{transform:translate(-50%,-50%);opacity:1}
+    .psheet .grip{display:none}
+  }
+
   .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
     background:var(--toast-bg);color:var(--toast-ink);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
     transition:opacity .2s,transform .2s;z-index:60;max-width:80vw;text-align:center;box-shadow:0 8px 24px rgba(20,40,30,.25)}
@@ -345,7 +381,8 @@
   :root[data-theme="dark"] .lock{background-image:radial-gradient(760px 420px at 50% -10%,rgba(30,42,37,.9) 0,rgba(30,42,37,0) 70%)}
   html[data-locked="1"] .lock{display:flex}
   html[data-locked="1"] header.top,html[data-locked="1"] .wrap,html[data-locked="1"] .sheet,
-  html[data-locked="1"] .backdrop,html[data-locked="1"] .toast,html[data-locked="1"] .exit-bar{display:none !important}
+  html[data-locked="1"] .backdrop,html[data-locked="1"] .toast,html[data-locked="1"] .exit-bar,
+  html[data-locked="1"] .psheet,html[data-locked="1"] .pbackdrop{display:none !important}
   .lock-card{width:100%;max-width:352px;background:var(--card);border:1px solid var(--line);border-radius:22px;
     box-shadow:var(--shadow);padding:26px 22px 20px;text-align:center}
   .lock-mark{width:54px;height:54px;margin:0 auto 12px;border-radius:18px;background:var(--accent-soft);
@@ -906,6 +943,11 @@
   <div class="grip"></div>
   <div id="sheetBody"></div>
 </div>
+<div class="pbackdrop" id="pickBackdrop"></div>
+<div class="psheet" id="pickSheet" role="dialog" aria-modal="true" aria-label="이 자리의 장소 목록">
+  <div class="grip"></div>
+  <div id="pickBody"></div>
+</div>
 <div class="add-backdrop" id="addBackdrop" hidden></div>
 <div class="add-modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle" hidden>
   <div class="add-grip" aria-hidden="true"></div>
@@ -946,7 +988,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v25';
+  var APP_VERSION = 'v26';
   var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var DELETED_KEY = 'foodmap.deleted_places.v1';
@@ -1593,6 +1635,100 @@
   function openSheet() { $('sheet').classList.add('open'); $('backdrop').classList.add('open'); document.body.style.overflow = 'hidden'; }
   function closeSheet() { $('sheet').classList.remove('open'); $('backdrop').classList.remove('open'); document.body.style.overflow = ''; }
 
+  /* ---------- 🔢 겹친 핀(클러스터) 선택 목록 ----------
+     클러스터 배지를 눌렀을 때, 장소들이 사실상 같은 자리(최대 20m 안)에 뭉쳐 있거나
+     이미 최대 배율(18 이상)이면 더 확대해도 갈라지지 않으므로
+     "이 자리에 N곳이 있어요" 목록을 띄워 상세를 고를 수 있게 한다. */
+  var PICK_TIGHT_M = 20;   // 이 거리(m) 안이면 사실상 같은 자리
+  var PICK_ZOOM = 18;      // 이 배율 이상이면 더 확대해도 핀이 갈라지지 않는다
+
+  function clusterSpreadMeters(items) {
+    var pts = [], i, j, c;
+    for (i = 0; i < items.length; i++) { c = coordOf(items[i]); if (c) pts.push(c); }
+    if (pts.length < 2) return 0;
+    var lat0 = pts[0][0];
+    var mLat = 110540, mLng = 111320 * Math.cos(lat0 * Math.PI / 180);
+    var minLa, maxLa, minLo, maxLo;
+    if (pts.length > 120) {
+      /* 아주 큰 묶음은 경계 상자 대각선으로 대신 본다(보수적 상한) */
+      minLa = maxLa = pts[0][0]; minLo = maxLo = pts[0][1];
+      for (i = 1; i < pts.length; i++) {
+        if (pts[i][0] < minLa) minLa = pts[i][0];
+        if (pts[i][0] > maxLa) maxLa = pts[i][0];
+        if (pts[i][1] < minLo) minLo = pts[i][1];
+        if (pts[i][1] > maxLo) maxLo = pts[i][1];
+      }
+      var bdy = (maxLa - minLa) * mLat, bdx = (maxLo - minLo) * mLng;
+      return Math.sqrt(bdx * bdx + bdy * bdy);
+    }
+    var maxD = 0;
+    for (i = 0; i < pts.length; i++) {
+      for (j = i + 1; j < pts.length; j++) {
+        var dy = (pts[i][0] - pts[j][0]) * mLat;
+        var dx = (pts[i][1] - pts[j][1]) * mLng;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d > maxD) { maxD = d; if (maxD > PICK_TIGHT_M) return maxD; }
+      }
+    }
+    return maxD;
+  }
+
+  var pickById = Object.create(null);
+
+  function pickRowHTML(it) {
+    var folders = (it.folders || []).map(function (f) {
+      return '<span class="chip plain">' + esc(f) + '</span>';
+    }).join('');
+    var tags = attrList(it).map(function (b) {
+      return '<span class="chip attr ' + b.c + '">' + esc(b.t) + '</span>';
+    }).join('');
+    var st = '';
+    if (hasFav(it.id)) st += '<span class="pk-st fav">♥ 찜</span>';
+    if (hasVis(it.id)) st += '<span class="pk-st vis">✓ 가본</span>';
+    if (it.custom) st += '<span class="pk-st custom">⭐ 내가 추가</span>';
+    if (it.closed) st += '<span class="pk-st closed">폐업</span>';
+    var meta = [it.cat, it.dong].filter(Boolean).join(' · ');
+    return '<li><button type="button" class="pk-row" data-pk-id="' + esc(it.id) + '">' +
+      '<span class="pk-main">' +
+        '<span class="pk-name">' + esc(it.name) + (it.closed ? ' <span class="badge closed">폐업</span>' : '') + '</span>' +
+        (meta ? '<span class="pk-meta">' + esc(meta) + '</span>' : '') +
+        '<span class="pk-chips">' + folders + tags + '</span>' +
+      '</span>' +
+      (st ? '<span class="pk-status">' + st + '</span>' : '') +
+      '<span class="pk-chev" aria-hidden="true">›</span>' +
+    '</button></li>';
+  }
+
+  function openPickSheet(items) {
+    if (!items || items.length < 2) return;
+    pickById = Object.create(null);
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      pickById[items[i].id] = items[i];
+      html += pickRowHTML(items[i]);
+    }
+    $('pickBody').innerHTML =
+      '<div class="pick-head">' +
+        '<div class="pick-title">📍 이 자리에 <b>' + nf(items.length) + '</b>곳이 있어요</div>' +
+        '<button class="pick-x" type="button" data-act="pick-close" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="pick-sub">골라서 상세 정보를 열어보세요</div>' +
+      '<ul class="pk-list">' + html + '</ul>';
+    $('pickSheet').classList.add('open');
+    $('pickBackdrop').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closePickSheet() {
+    var ps = $('pickSheet');
+    if (!ps || !ps.classList.contains('open')) return false;
+    ps.classList.remove('open');
+    $('pickBackdrop').classList.remove('open');
+    var sh = $('sheet');
+    if (!(sh && sh.classList.contains('open'))) document.body.style.overflow = '';
+    pickById = Object.create(null);
+    return true;
+  }
+
   function refresh(fit) {
     compute();
     renderList();
@@ -1965,6 +2101,7 @@
     if (userActivated()) pushGuardState();
   }
   function closeOverlaysForBack() {
+    if (closePickSheet()) return true;
     var am = $('addModal');
     if (am && !am.hidden) { closeAddModal(); return true; }
     var dp = $('dirPick');
@@ -2496,7 +2633,12 @@
         m.setVisible(true);
       }
       m._fmClick = (function (grp) {
-        return function () { map.morph(grp.ll, Math.min(19, map.getZoom() + (grp.items.length > 10 ? 2 : 3))); };
+        return function () {
+          var z = map.getZoom();
+          /* 아주 가까이 뭉쳐 있거나 이미 최대 배율이면 확대해도 갈라지지 않으므로 목록에서 고르게 한다 */
+          if (z >= PICK_ZOOM || clusterSpreadMeters(grp.items) <= PICK_TIGHT_M) { openPickSheet(grp.items); return; }
+          map.morph(grp.ll, Math.min(19, z + (grp.items.length > 10 ? 2 : 3)));
+        };
       })(g);
       nextClusters.push({ m: m, cnt: cnt });
     }
@@ -3271,6 +3413,17 @@
   paneBody.addEventListener('input', onTagFeeInput);
   sheetBody.addEventListener('input', onTagFeeInput);
   $('backdrop').addEventListener('click', closeDetail);
+  $('pickBackdrop').addEventListener('click', closePickSheet);
+  $('pickBody').addEventListener('click', function (e) {
+    if (e.target.closest('[data-act="pick-close"]')) { closePickSheet(); return; }
+    var row = e.target.closest('[data-pk-id]');
+    if (!row) return;
+    var pid = row.getAttribute('data-pk-id');
+    var it = pickById[pid] || findItem(pid);
+    if (!it) return;
+    closePickSheet();
+    showDetail(it, false);
+  });
   if ($('exitCancel')) $('exitCancel').addEventListener('click', function () {
     resetExitConfirm();
     /* 이 클릭 자체가 사용자 조작이므로 방금 닫은 가드를 바로 다시 무장한다 */
@@ -3463,8 +3616,9 @@
       /* CloseWatcher 가 무장돼 있으면 ESC 는 브라우저가 close 요청으로 먼저 처리하므로
          여기서 또 닫지 않는다(이중 실행 방지). */
       if (CW && exitWatcher) return;
-      /* 추가 모달 → 상세 → 화면 가득 모드 순서로 닫는다 */
+      /* 추가 모달 → 겹친 핀 목록 → 상세 → 화면 가득 모드 순서로 닫는다 */
       if ($('addModal') && !$('addModal').hidden) { closeAddModal(); return; }
+      if ($('pickSheet') && $('pickSheet').classList.contains('open')) { closePickSheet(); return; }
       if (S.cur || $('sheet').classList.contains('open')) { closeDetail(); return; }
       if (bigOn) { exitBig(); return; }
       return;

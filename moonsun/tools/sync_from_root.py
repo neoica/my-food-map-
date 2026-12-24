@@ -17,8 +17,8 @@ SRC = ROOT / "index.html"
 DST = MOONSUN / "index.html"
 
 REPLACEMENTS = [
-    # --- 헤더 부제 옆 앱 버전 (상위 v25 → 문썬 v13) ---
-    ("  var APP_VERSION = 'v25';", "  var APP_VERSION = 'v13';", 1),
+    # --- 헤더 부제 옆 앱 버전 (상위 v26 → 문썬 v14) ---
+    ("  var APP_VERSION = 'v26';", "  var APP_VERSION = 'v14';", 1),
     # --- 문서 머리 ---
     ("<title>내 맛집 지도</title>",
      "<title>문썬 맛집지도</title>", 1),
