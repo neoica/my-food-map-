@@ -222,10 +222,10 @@
   .ic:active{transform:scale(.92)}
   .ic.on{color:var(--rose-ink);border-color:var(--rose);background:var(--rose-soft)}
   .mini-links{display:flex;gap:5px}
-  .mini-links a,.mini-links button{width:27px;height:26px;border-radius:9px;display:grid;place-items:center;text-decoration:none;
-    font-size:11px;font-weight:800;letter-spacing:-.3px;padding:0;cursor:pointer;font-family:inherit;line-height:1}
-  .mini-links .nv{background:var(--naver);color:var(--naver-ink);border:1px solid var(--naver-line)}
-  .mini-links .gg{background:var(--google);color:var(--google-ink);border:1px solid var(--google-line)}
+  .mini-links a{width:27px;height:26px;border-radius:9px;display:grid;place-items:center;text-decoration:none;
+    font-size:11px;font-weight:800;letter-spacing:-.3px}
+  .mini-links a.nv{background:var(--naver);color:var(--naver-ink);border:1px solid var(--naver-line)}
+  .mini-links a.gg{background:var(--google);color:var(--google-ink);border:1px solid var(--google-line)}
 
   .more-wrap{display:flex;justify-content:center;padding:14px 0 4px}
   .btn-more{width:100%;max-width:420px;padding:12px;border-radius:999px;border:1px solid var(--line);background:var(--card);
@@ -277,7 +277,6 @@
   .d-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 16px 0}
   .map-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 10px;border-radius:12px;
     text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
-  .map-btn{cursor:pointer}
   .map-btn.nv{background:var(--naver);color:var(--naver-ink);border:1.5px solid var(--naver-line)}
   .map-btn.gg{background:var(--google);color:var(--google-ink);border:1.5px solid var(--google-line)}
   .map-btn:active{transform:scale(.985)}
@@ -383,8 +382,7 @@
   html[data-locked="1"] .lock{display:flex}
   html[data-locked="1"] header.top,html[data-locked="1"] .wrap,html[data-locked="1"] .sheet,
   html[data-locked="1"] .backdrop,html[data-locked="1"] .toast,html[data-locked="1"] .exit-bar,
-  html[data-locked="1"] .psheet,html[data-locked="1"] .pbackdrop,
-  html[data-locked="1"] .nvp-modal,html[data-locked="1"] .nvp-backdrop{display:none !important}
+  html[data-locked="1"] .psheet,html[data-locked="1"] .pbackdrop{display:none !important}
   .lock-card{width:100%;max-width:352px;background:var(--card);border:1px solid var(--line);border-radius:22px;
     box-shadow:var(--shadow);padding:26px 22px 20px;text-align:center}
   .lock-mark{width:54px;height:54px;margin:0 auto 12px;border-radius:18px;background:var(--accent-soft);
@@ -424,9 +422,7 @@
      brightness 1.7 로 반전된 바탕을 #2d 수준까지 들어올리고,
      contrast .72 로 대비를 눌러 글자는 밝게(≈#d8) 살린다. */
   #map.map-dark img[src*="nrbe.pstatic.net"],
-  #map.map-dark img[src*="/styles/"],
-  #nvPreviewMap.map-dark img[src*="nrbe.pstatic.net"],
-  #nvPreviewMap.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.6)}
+  #map.map-dark img[src*="/styles/"]{filter:invert(1) hue-rotate(180deg) brightness(1.7) contrast(.72) saturate(.6)}
   @media (max-width:899px){ .map-shell{height:calc(100svh - 250px);min-height:380px} }
   .map-fabs{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
   .map-tools{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
@@ -482,8 +478,7 @@
   .me-pin{display:block;width:16px;height:16px;border-radius:50%;background:#4E8FD8;border:3px solid #fff;
     box-shadow:0 0 0 6px rgba(78,143,216,.22)}
   /* 다크 모드에서 네이버 지도 저작권 표시가 어두운 지도에 묻히지 않게 */
-  #map.map-dark span[style*="rgb(68, 68, 68)"],
-  #nvPreviewMap.map-dark span[style*="rgb(68, 68, 68)"]{color:#CBD4CE!important}
+  #map.map-dark span[style*="rgb(68, 68, 68)"]{color:#CBD4CE!important}
   /* 네이버 지도 기본 컨트롤(줌·로고)을 앱의 파스텔 카드 톤에 맞춤 */
   #map .naver-map-controls .control-zoom{box-shadow:0 3px 14px rgba(32,48,40,.16)!important;border-radius:12px!important;overflow:hidden}
   #map .naver-map-controls .control-zoom button{background:var(--card)!important;color:var(--text)!important;border:0!important}
@@ -756,60 +751,6 @@
     .add-grip{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
     .add-two{grid-template-columns:1fr}
   }
-  /* ---------- 🗺️ 미니 지도 미리보기 창 ----------
-     네이버 지도 앱으로 바로 넘기지 않고, 앱 안에서 확대한 지도와 요약 정보를 먼저 보여 준다. */
-  .nvp-backdrop{position:fixed;inset:0;z-index:86;background:rgba(24,34,29,.42);backdrop-filter:blur(2px)}
-  .nvp-modal{position:fixed;z-index:87;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px));
-    max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;background:var(--card);
-    border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 60px rgba(20,40,30,.32)}
-  .nvp-modal:not([hidden]){animation:nvpIn .18s ease-out}
-  @keyframes nvpIn{from{opacity:0;transform:translate(-50%,-47%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-  .nvp-grip{display:none}
-  .nvp-head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 10px;flex:none}
-  .nvp-title{flex:1;min-width:0;margin:0;font-family:var(--font-title);font-size:18px;font-weight:700;letter-spacing:-.4px;line-height:1.35}
-  .nvp-x{width:30px;height:30px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer;font-size:12px}
-  .nvp-x:active{transform:scale(.96)}
-  .nvp-map-wrap{position:relative;flex:none;height:204px;margin:0 16px;border:1px solid var(--line);border-radius:14px;
-    overflow:hidden;background:var(--bg2);isolation:isolate}
-  #nvPreviewMap{position:absolute!important;inset:0!important;z-index:0;background:var(--bg2);overflow:hidden}
-  .nvp-nomap{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;
-    font-size:12.5px;color:var(--muted);line-height:1.6}
-  .nvp-body{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 16px 4px;overscroll-behavior:contain}
-  .nvp-chips{display:flex;flex-wrap:wrap;gap:6px}
-  .nvp-rows{display:grid;gap:8px;margin-top:12px}
-  .nvp-rows .d-row{grid-template-columns:58px 1fr}
-  .nvp-copy{margin-left:4px;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:2px 8px;
-    font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
-  .nvp-copy:active{transform:scale(.96)}
-  .nvp-tel{color:var(--accent-deep);font-weight:700;text-decoration:none}
-  .nvp-actions{flex:none;padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
-  .nvp-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .nvp-dir button{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 8px;border-radius:12px;
-    border:1px solid var(--line);background:var(--bg2);font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
-  .nvp-dir button.a{border-color:rgba(63,163,111,.55);background:var(--accent-soft);color:var(--accent-deep)}
-  .nvp-dir button.b{border-color:rgba(226,96,63,.45);background:var(--rose-soft);color:var(--rose-ink)}
-  .nvp-dir button:hover{filter:brightness(.98)}
-  .nvp-dir button:active{transform:scale(.985)}
-  .nvp-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;justify-content:center}
-  .nvp-link{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--card);border-radius:999px;
-    padding:6px 10px;font-size:11.5px;font-weight:700;text-decoration:none;color:var(--muted);white-space:nowrap}
-  .nvp-link.nv{background:var(--naver);color:var(--naver-ink);border-color:var(--naver-line)}
-  .nvp-link.gg{background:var(--google);color:var(--google-ink);border-color:var(--google-line)}
-  .nvp-link:hover{filter:brightness(.97)}
-  :root[data-theme="dark"] .nvp-link{color:var(--muted)}
-  :root[data-theme="dark"] .nvp-link.nv{color:var(--naver-ink)}
-  :root[data-theme="dark"] .nvp-link.gg{color:var(--google-ink)}
-  @media (max-width:600px){
-    .nvp-modal{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:90dvh;border-radius:24px 24px 0 0;
-      border-left:0;border-right:0;border-bottom:0}
-    .nvp-modal:not([hidden]){animation:nvpInM .2s ease-out}
-    .nvp-grip{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0;flex:none}
-    .nvp-head{padding-top:8px}
-    .nvp-map-wrap{height:176px;margin:0 14px}
-    .nvp-body{padding:10px 14px 4px}
-    .nvp-actions{padding-left:14px;padding-right:14px}
-  }
-  @keyframes nvpInM{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1036,30 +977,6 @@
     </div>
   </form>
 </div>
-<div class="nvp-backdrop" id="nvPreviewBackdrop" hidden></div>
-<div class="nvp-modal" id="nvPreviewModal" role="dialog" aria-modal="true" aria-labelledby="nvPreviewTitle" hidden>
-  <div class="nvp-grip" aria-hidden="true"></div>
-  <div class="nvp-head">
-    <h2 class="nvp-title" id="nvPreviewTitle"></h2>
-    <button class="nvp-x" id="nvPreviewClose" type="button" data-nvp="close" aria-label="닫기">✕</button>
-  </div>
-  <div class="nvp-map-wrap">
-    <div id="nvPreviewMap" role="application" aria-label="장소 위치 미리보기 지도"></div>
-    <div class="nvp-nomap" id="nvPreviewNoMap" hidden></div>
-  </div>
-  <div class="nvp-body" id="nvPreviewBody"></div>
-  <div class="nvp-actions">
-    <div class="nvp-dir">
-      <button type="button" class="a" data-nvp="dir-from">🚩 여기서 출발</button>
-      <button type="button" class="b" data-nvp="dir-to">🏁 여기로 도착</button>
-    </div>
-    <div class="nvp-links">
-      <a class="nvp-link nv" id="nvpNaverApp" href="#" target="_blank" rel="noopener noreferrer">네이버 지도 앱으로 열기 ↗</a>
-      <a class="nvp-link gg" id="nvpGoogle" href="#" target="_blank" rel="noopener noreferrer">Google 지도 ↗</a>
-      <a class="nvp-link" id="nvpNaverSearch" href="#" target="_blank" rel="noopener noreferrer">네이버 검색 ↗</a>
-    </div>
-  </div>
-</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="exit-bar" id="exitBar" role="alertdialog" aria-label="종료 확인" aria-hidden="true">
   <span class="exit-msg" id="exitBarMsg">지도를 종료할까요?<small>한 번 더 뒤로가기를 누르면 종료됩니다</small></span>
@@ -1071,7 +988,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v27';
+  var APP_VERSION = 'v26';
   var LSK = { fav: 'foodmap.fav.v1', vis: 'foodmap.vis.v1', theme: 'foodmap.theme.v1', tab: 'foodmap.tab.v1', sort: 'foodmap.sort.v1', dedupe: 'foodmap.dedupe.v1', view: 'foodmap.view.v1', tags: 'foodmap.tags.v1', loc: 'foodmap.last_loc.v1' };
   var CUSTOM_KEY = 'foodmap.custom_places.v1';
   var DELETED_KEY = 'foodmap.deleted_places.v1';
@@ -1269,9 +1186,6 @@
       sido: raw.sido || '', gu: raw.gu || raw.district || '', dong: raw.dong || '',
       cat: raw.cat || '기타', folders: [raw.folder].concat(raw.also || []),
       lat: raw.lat, lon: raw.lon, url: raw.url || '', memo: raw.memo || '',
-      /* 전화·영업시간 — 데이터에 있으면 미니 미리보기 창에 보여 준다 */
-      phone: raw.phone || raw.tel || raw.phoneNumber || '',
-      hours: raw.hours || raw.openingHours || raw.openHours || raw.businessHours || '',
       /* 일일 수집이 채워 줄 수 있는 콜키지·가족 외식 필드 */
       corkage: (raw.corkage === 'free' || raw.corkage === 'paid' || raw.corkage === 'no') ? raw.corkage : '',
       corkageFee: raw.corkageFee ? String(raw.corkageFee) : '',
@@ -1292,7 +1206,6 @@
         g = byId[it.id] = {
           id: it.id, name: it.name, addr: it.addr, jibun: it.jibun, sido: it.sido, gu: it.gu, dong: it.dong,
           cat: it.cat, folders: it.folders.slice(), lat: it.lat, lon: it.lon, url: it.url, memo: it.memo,
-          phone: it.phone, hours: it.hours,
           corkage: it.corkage, corkageFee: it.corkageFee, kids: it.kids, parking: it.parking, room: it.room,
           closed: it.closed, custom: it.custom, createdAt: it.createdAt, idx: it.idx
         };
@@ -1301,8 +1214,6 @@
         it.folders.forEach(function (f) { if (g.folders.indexOf(f) < 0) g.folders.push(f); });
         if (!g.memo && it.memo) g.memo = it.memo;
         if (!g.addr && it.addr) g.addr = it.addr;
-        if (!g.phone && it.phone) g.phone = it.phone;
-        if (!g.hours && it.hours) g.hours = it.hours;
       }
     });
     S.uni = uni;
@@ -1610,7 +1521,7 @@
     side.appendChild(hb);
 
     var ml = document.createElement('div'); ml.className = 'mini-links';
-    ml.appendChild(nvPreviewBtn(it));
+    ml.appendChild(mapLink(naverHref(it), 'nv', 'N', '네이버 지도에서 열기: ' + it.name));
     ml.appendChild(mapLink(googleHref(it), 'gg', 'G', '구글 지도에서 열기: ' + it.name));
     side.appendChild(ml);
 
@@ -1624,14 +1535,6 @@
     a.textContent = label; a.setAttribute('aria-label', aria);
     a.dataset.nav = '1';
     return a;
-  }
-  /* 목록 행의 N 버튼 — 네이버 지도 앱으로 바로 넘기지 않고 앱 안 미니 미리보기 창을 연다 */
-  function nvPreviewBtn(it) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'nv'; b.dataset.act = 'nv-preview';
-    b.textContent = 'N';
-    b.setAttribute('aria-label', '네이버 지도 미리보기: ' + it.name);
-    return b;
   }
 
   function detailHTML(it) {
@@ -1676,7 +1579,7 @@
       '<div class="d-rows">' + rows + '</div>' +
       tagbox +
       '<div class="d-actions">' +
-        '<button type="button" class="map-btn nv" data-act="nv-preview">📍 미니 지도로 보기</button>' +
+        '<a class="map-btn nv" href="' + esc(naverHref(it)) + '" target="_blank" rel="noopener noreferrer">' + (it.custom ? '네이버 지도에서 위치·상호 보기 ↗' : '네이버 지도 열기 ↗') + '</a>' +
         '<a class="map-btn gg" href="' + esc(googleHref(it)) + '" target="_blank" rel="noopener noreferrer">Google 지도 열기 ↗</a>' +
       '</div>' +
       '<div class="d-dir">' +
@@ -1826,132 +1729,6 @@
     return true;
   }
 
-  /* ---------- 🗺️ 미니 지도 미리보기 창 ----------
-     상세의 '미니 지도로 보기'나 목록의 N 버튼을 누르면 네이버 지도 앱으로 바로 넘기지 않고
-     이 창에서 확대 지도(줌 17)와 요약 정보를 먼저 보여 준다.
-     지도 인스턴스(nvMap)와 마커(nvMarker)는 하나만 만들어 창을 열 때마다 재사용한다. */
-  var nvMap = null, nvMarker = null, nvPreviewItem = null;
-  var NVP_ZOOM = 17;
-
-  function nvPreviewIsOpen() {
-    var m = $('nvPreviewModal');
-    return !!(m && !m.hidden);
-  }
-  function ensureNvMap() {
-    if (nvMap) return nvMap;
-    if (mapAuthFailed || !naverLoaded() || !$('nvPreviewMap')) return null;
-    try {
-      ensureSizes();
-      nvMap = new naver.maps.Map($('nvPreviewMap'), {
-        center: llOf([KOREA.lat, KOREA.lng]),
-        zoom: NVP_ZOOM, minZoom: 10, maxZoom: 19,
-        zoomControl: false, mapTypeControl: false, scaleControl: false,
-        mapDataControl: false, logoControl: true,
-        logoControlOptions: { position: naver.maps.Position.LEFT_BOTTOM },
-        scrollWheel: false, disableKineticPan: false, tileTransition: true
-      });
-    } catch (e) { nvMap = null; return null; }
-    return nvMap;
-  }
-  function syncNvMapTheme() {
-    if (!nvMap) return;
-    var el = null;
-    try { el = nvMap.getElement(); } catch (e) {}
-    if (!el) el = $('nvPreviewMap');
-    if (el) el.classList.toggle('map-dark', document.documentElement.getAttribute('data-theme') === 'dark');
-  }
-  function renderNvPreviewMap() {
-    if (!nvPreviewIsOpen() || !nvPreviewItem) return;
-    var it = nvPreviewItem;
-    var c = coordOf(it);
-    var mapEl = $('nvPreviewMap'), note = $('nvPreviewNoMap');
-    function showNote(msg) {
-      if (mapEl) mapEl.hidden = true;
-      if (note) { note.hidden = false; note.textContent = msg; }
-    }
-    if (!c) { showNote('좌표가 없어 미리보기 지도를 띄울 수 없어요. 아래 버튼으로 네이버 지도에서 찾아보세요.'); return; }
-    if (mapAuthFailed) { showNote('네이버 지도를 불러오지 못했어요. 아래 버튼으로 확인해 주세요.'); return; }
-    if (!naverLoaded()) { showNote('지도를 불러오는 중…'); return; }
-    if (mapEl) mapEl.hidden = false;
-    if (note) note.hidden = true;
-    var m = ensureNvMap();
-    if (!m) { showNote('미리보기 지도를 띄우지 못했어요. 아래 버튼으로 확인해 주세요.'); return; }
-    try { m.autoResize(); } catch (e) {}
-    try { m.setCenter(llOf(c)); m.setZoom(NVP_ZOOM); } catch (e) {}
-    syncNvMapTheme();
-    if (!nvMarker) {
-      try {
-        nvMarker = new naver.maps.Marker({ position: llOf(c), map: m, clickable: false, zIndex: 140 });
-      } catch (e) { nvMarker = null; }
-    }
-    if (nvMarker) {
-      try {
-        nvMarker.setPosition(llOf(c));
-        nvMarker.setIcon({ content: pinIcon(it, 'right', false), size: PIN_SIZE, anchor: PIN_ANCHOR });
-        nvMarker.setZIndex(140);
-        nvMarker.setVisible(true);
-      } catch (e) {}
-    }
-  }
-  function nvPreviewBodyHTML(it) {
-    var ta = attrs(it);
-    var chips = it.folders.map(function (f, i) {
-      return '<span class="chip' + (i ? ' plain' : '') + '">' + esc(f) + '</span>';
-    }).join('') + attrList(it).map(function (b) {
-      return '<span class="chip attr ' + b.c + '">' + esc(b.t) + '</span>';
-    }).join('') + (ta.corkage ? '' :
-      '<span class="chip attr cork-unknown" title="아직 콜키지 정보가 없어요">🍷 콜키지 미확인</span>');
-    var rows = '';
-    if (it.addr) {
-      rows += rowHtml('주소', esc(it.addr) + ' <button class="nvp-copy" type="button" data-nvp="copy">복사</button>');
-    } else {
-      rows += rowHtml('주소', '<span style="color:var(--muted)">' + (it.custom ? '⭐ 지도에서 직접 찍은 위치 (좌표 기준)' : '주소 정보 없음 (좌표만 있음)') + '</span>');
-    }
-    if (it.jibun && it.jibun !== it.addr) rows += rowHtml('지번', '<span style="color:var(--muted)">' + esc(it.jibun) + '</span>');
-    if (it.phone) {
-      var pn = String(it.phone).replace(/[^0-9+]/g, '');
-      rows += rowHtml('전화', pn ? '<a class="nvp-tel" href="tel:' + esc(pn) + '">' + esc(it.phone) + '</a>' : esc(it.phone));
-    }
-    if (it.hours) rows += rowHtml('영업시간', esc(it.hours));
-    rows += rowHtml('지역', esc(regionText(it)) + ' · ' + esc(it.cat || '기타'));
-    rows += rowHtml('콜키지', corkStatusHtml(ta));
-    if (it.memo) rows += rowHtml('메모', '<span style="color:var(--accent-deep);font-weight:600">' + esc(it.memo) + '</span>');
-    return '<div class="nvp-chips">' + chips + '</div>' +
-      '<div class="nvp-rows">' + rows + '</div>';
-  }
-  function openNvPreview(it) {
-    if (!it) return;
-    var modal = $('nvPreviewModal'), back = $('nvPreviewBackdrop');
-    if (!modal || !back) return;
-    nvPreviewItem = it;
-    $('nvPreviewTitle').innerHTML = esc(it.name) + (it.closed ? ' <span class="badge closed">폐업·삭제</span>' : '');
-    $('nvPreviewBody').innerHTML = nvPreviewBodyHTML(it);
-    $('nvpNaverApp').href = naverHref(it);
-    $('nvpGoogle').href = googleHref(it);
-    var q = [it.name, it.addr || it.jibun].filter(Boolean).join(' ');
-    $('nvpNaverSearch').href = nvSearchUrl(q || it.name || '');
-    var mapEl = $('nvPreviewMap'), note = $('nvPreviewNoMap');
-    if (mapEl) mapEl.hidden = false;
-    if (note) { note.hidden = true; note.textContent = ''; }
-    modal.hidden = false;
-    back.hidden = false;
-    document.body.style.overflow = 'hidden';
-    var body = $('nvPreviewBody'); if (body) body.scrollTop = 0;
-    window.requestAnimationFrame(function () { renderNvPreviewMap(); });
-  }
-  function closeNvPreview() {
-    var modal = $('nvPreviewModal');
-    if (!modal || modal.hidden) return false;
-    modal.hidden = true;
-    var back = $('nvPreviewBackdrop');
-    if (back) back.hidden = true;
-    nvPreviewItem = null;
-    var sh = $('sheet'), ps = $('pickSheet'), am = $('addModal');
-    var anyOpen = (sh && sh.classList.contains('open')) || (ps && ps.classList.contains('open')) || (am && !am.hidden);
-    if (!anyOpen) document.body.style.overflow = '';
-    return true;
-  }
-
   function refresh(fit) {
     compute();
     renderList();
@@ -2043,12 +1820,6 @@
       var row = act.closest('li.row');
       var id = row ? row.dataset.id : (S.cur && S.cur.id);
       if (!id) return;
-      if (actName === 'nv-preview') {
-        e.preventDefault(); e.stopPropagation();
-        var nvIt = findItem(id);
-        if (nvIt) openNvPreview(nvIt);
-        return;
-      }
       if (actName === 'fav') { e.preventDefault(); e.stopPropagation(); toggleFav(id); return; }
       if (actName === 'vis') { e.preventDefault(); e.stopPropagation(); toggleVis(id); return; }
       if (actName === 'utag') { e.preventDefault(); e.stopPropagation(); toggleUserTag(id, act.getAttribute('data-k')); return; }
@@ -2140,11 +1911,9 @@
     if (!ok) {
       mapAuthFailed = true;
       if (S.mode === 'map') showMapNote('네이버 지도 인증에 실패했어요. 잠시 후 다시 시도해 주세요.');
-      if (nvPreviewIsOpen()) renderNvPreviewMap();
       return;
     }
     if (S.mode === 'map' && tryEnsure()) { sizeMap(); applyPendingFit(); }
-    if (nvPreviewIsOpen()) renderNvPreviewMap();
   });
 
   function sizeMap() { fitMapHeight(); if (map) { try { map.autoResize(); } catch (e) {} } }
@@ -2332,7 +2101,6 @@
     if (userActivated()) pushGuardState();
   }
   function closeOverlaysForBack() {
-    if (closeNvPreview()) return true;
     if (closePickSheet()) return true;
     var am = $('addModal');
     if (am && !am.hidden) { closeAddModal(); return true; }
@@ -2633,7 +2401,6 @@
 
   /* 다크 모드 — 지도 타일만 어둡게 눌러 주고 핀·이름표는 밝게 유지 */
   function syncMapTheme() {
-    syncNvMapTheme();
     if (!map) return;
     var el = map.getElement();
     if (el) el.classList.toggle('map-dark', document.documentElement.getAttribute('data-theme') === 'dark');
@@ -3708,27 +3475,6 @@
   if ($('addBackdrop')) $('addBackdrop').addEventListener('click', closeAddModal);
   if ($('addClose')) $('addClose').addEventListener('click', closeAddModal);
   if ($('addCancel')) $('addCancel').addEventListener('click', closeAddModal);
-  /* 미니 지도 미리보기 창 — 닫기·복사·길찾기 출발/도착 */
-  if ($('nvPreviewModal')) $('nvPreviewModal').addEventListener('click', function (e) {
-    var el = e.target.closest('[data-nvp]');
-    if (!el) return;
-    var a = el.getAttribute('data-nvp');
-    if (a === 'close') { closeNvPreview(); return; }
-    if (a === 'copy') {
-      var cit = nvPreviewItem;
-      if (cit) copyText([cit.name, cit.addr || cit.jibun].filter(Boolean).join(' '));
-      return;
-    }
-    if (a === 'dir-from' || a === 'dir-to') {
-      if (!nvPreviewItem) return;
-      var dep = epFromItem(nvPreviewItem);
-      if (!dep) { toast('좌표가 없어 길찾기를 할 수 없어요'); return; }
-      closeNvPreview();
-      applyEndpoint(a === 'dir-to' ? 'to' : 'from', dep);
-      return;
-    }
-  });
-  if ($('nvPreviewBackdrop')) $('nvPreviewBackdrop').addEventListener('click', closeNvPreview);
   if ($('addForm')) $('addForm').addEventListener('submit', submitAddPlace);
   if ($('addName')) $('addName').addEventListener('input', function () {
     $('addErr').hidden = true;
@@ -3780,14 +3526,10 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); }
-      if (nvMap && nvPreviewIsOpen()) { try { nvMap.autoResize(); } catch (e) {} }
     }, 120);
   });
   window.addEventListener('orientationchange', function () {
-    setTimeout(function () {
-      if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); }
-      if (nvMap && nvPreviewIsOpen()) { try { nvMap.autoResize(); } catch (e) {} }
-    }, 250);
+    setTimeout(function () { if (map && S.mode === 'map') { fitMapHeight(); sizeMap(); queueRender(); } }, 250);
   });
 
   $('fFolder').addEventListener('change', function () { S.folder = this.value; refresh(true); });
@@ -3874,8 +3616,7 @@
       /* CloseWatcher 가 무장돼 있으면 ESC 는 브라우저가 close 요청으로 먼저 처리하므로
          여기서 또 닫지 않는다(이중 실행 방지). */
       if (CW && exitWatcher) return;
-      /* 미니 미리보기 → 추가 모달 → 겹친 핀 목록 → 상세 → 화면 가득 모드 순서로 닫는다 */
-      if ($('nvPreviewModal') && !$('nvPreviewModal').hidden) { closeNvPreview(); return; }
+      /* 추가 모달 → 겹친 핀 목록 → 상세 → 화면 가득 모드 순서로 닫는다 */
       if ($('addModal') && !$('addModal').hidden) { closeAddModal(); return; }
       if ($('pickSheet') && $('pickSheet').classList.contains('open')) { closePickSheet(); return; }
       if (S.cur || $('sheet').classList.contains('open')) { closeDetail(); return; }
@@ -3934,7 +3675,6 @@
     if (document.hidden) return false;   /* 백그라운드일 때는 미리 새 화면으로 바꿔 둔다 */
     if (swPointerDown || bigOn || exitBannerOpen() || S.cur) return true;
     if (document.documentElement.getAttribute('data-locked') === '1' && $('pin').value) return true;
-    var nvm = $('nvPreviewModal'); if (nvm && !nvm.hidden) return true;
     var am = $('addModal'); if (am && !am.hidden) return true;
     var dp = $('dirPick'); if (dp && !dp.hidden) return true;
     var shEl = $('sheet'); if (shEl && shEl.classList.contains('open')) return true;
