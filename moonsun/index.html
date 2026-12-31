@@ -63,7 +63,7 @@
     --google:#EEF3FB; --google-ink:#43689B; --google-line:#DCE6F6;
     --toast-bg:#2F3A34; --toast-ink:#F4FBF6;
     --label-bg:#FFFFFF; --label-line:#FFD8CD;
-    --cluster-bg:#FFFFFF; --cluster-ink:#D9532F; --cluster-line:#FFB7A2; --cluster-ring:rgba(255,126,103,.16);
+    --cluster-bg:#E04F2E; --cluster-ink:#FFFFFF; --cluster-line:#FFFFFF; --cluster-ring:rgba(224,79,46,.28);
     /* 🍑 맛집 핀 — 네이버 지도 배경(연두·회백·하늘)과 섞이지 않는 파스텔 코랄/로즈/블루 */
     --pin:#FF7E67; --pin-vis:#4BA3E3; --pin-fav:#F26B8A;
     --shadow:0 12px 32px rgba(44,72,58,.11); --shadow-sm:0 2px 9px rgba(44,72,58,.07);
@@ -87,7 +87,7 @@
     --google:#222833; --google-ink:#A6BFE0; --google-line:#323A49;
     --toast-bg:#2C3134; --toast-ink:#EDF2EE;
     --label-bg:#23262A; --label-line:#4A3A34;
-    --cluster-bg:#2C2422; --cluster-ink:#FFB9A1; --cluster-line:#7C4E3F; --cluster-ring:rgba(255,139,116,.20);
+    --cluster-bg:#FF6B47; --cluster-ink:#FFFFFF; --cluster-line:#FFFFFF; --cluster-ring:rgba(255,107,71,.34);
     --pin:#FF8B74; --pin-vis:#5FB0EA; --pin-fav:#F9809C;
     --shadow:0 14px 34px rgba(0,0,0,.5); --shadow-sm:0 2px 10px rgba(0,0,0,.35);
   }
@@ -469,12 +469,13 @@
   .mk .lbl .lm{font-style:normal;margin-right:4px;font-size:11px;letter-spacing:-.4px}
   :root[data-theme="dark"] .mk .lbl{box-shadow:0 2px 6px rgba(0,0,0,.5)}
 
-  /* 🔢 클러스터 배지 — 지도 위 글자에 묻히지 않는 파스텔 배지 */
-  .ck{display:grid;place-items:center;width:40px;height:40px;overflow:visible;contain:layout style}
-  .ck b{display:inline-flex;align-items:center;justify-content:center;min-width:31px;height:31px;padding:0 9px;
-    border-radius:999px;background:var(--cluster-bg);color:var(--cluster-ink);border:1.8px solid var(--cluster-line);
-    font-family:var(--font-body);font-size:12.5px;font-weight:800;line-height:1;
-    box-shadow:0 2px 6px rgba(32,48,40,.2)}
+  /* 🔢 클러스터 배지 — 지도·도로·이름표 위에서도 한눈에 구분되는 고대비 진한 원형 + 흰 글자·흰 테두리 + 바깥 후광 링 */
+  .ck{display:grid;place-items:center;width:44px;height:44px;overflow:visible;contain:layout style}
+  .ck b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 10px;
+    border-radius:999px;background:var(--cluster-bg);color:var(--cluster-ink);border:2.5px solid var(--cluster-line);
+    font-family:var(--font-body);font-size:13px;font-weight:800;line-height:1;letter-spacing:-.2px;
+    box-shadow:0 0 0 4px var(--cluster-ring), 0 3px 10px rgba(20,24,28,.34)}
+  :root[data-theme="dark"] .ck b{box-shadow:0 0 0 4px var(--cluster-ring), 0 3px 12px rgba(0,0,0,.6)}
   .me-pin{display:block;width:16px;height:16px;border-radius:50%;background:#4E8FD8;border:3px solid #fff;
     box-shadow:0 0 0 6px rgba(78,143,216,.22)}
   /* 다크 모드에서 네이버 지도 저작권 표시가 어두운 지도에 묻히지 않게 */
@@ -571,7 +572,7 @@
     border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
   .rt.a{background:#3FA36F} .rt.b{background:#E2603F}
 
-  /* ---------- 🌙 다크 모드 UI 보정 (지도가 밝아진 만큼 테두리·배지를 맞춤) ---------- */  :root[data-theme="dark"]{--label-bg:#2E353B;--label-line:#495159;--cluster-bg:#332B27;--cluster-line:#8A5B49}
+  /* ---------- 🌙 다크 모드 UI 보정 (지도가 밝아진 만큼 테두리·배지를 맞춤) ---------- */  :root[data-theme="dark"]{--label-bg:#2E353B;--label-line:#495159;--cluster-bg:#FF6B47;--cluster-ink:#FFFFFF;--cluster-line:#FFFFFF;--cluster-ring:rgba(255,107,71,.34)}
   :root[data-theme="dark"] .map-shell{border-color:#3A4249}
   :root[data-theme="dark"] .map-fab{border-color:#3A4249;box-shadow:0 3px 12px rgba(0,0,0,.5)}
   :root[data-theme="dark"] .map-fab:hover{background:#2A312F;border-color:var(--naver-line)}
@@ -988,7 +989,7 @@
   'use strict';
 
   /* 헤더 부제 옆에 표시하는 앱 버전 — sw.js 의 VERSION 과 함께 올린다 */
-  var APP_VERSION = 'v14';
+  var APP_VERSION = 'v16';
   /* 이 기기 저장값은 내 맛집 지도와 섞이지 않게 moonsun. 접두사를 쓴다.
      (잠금 해제 키 foodmap.key.v1 과 마지막 위치 foodmap.last_loc.v1 은 같은 기기·같은 위치라 일부러 공용 — 아래 LSK_KEY 참고) */
   var LSK = { fav: 'moonsun.fav.v1', vis: 'moonsun.vis.v1', theme: 'moonsun.theme.v1', tab: 'moonsun.tab.v1', sort: 'moonsun.sort.v1', dedupe: 'moonsun.dedupe.v1', view: 'moonsun.view.v1', tags: 'moonsun.tags.v1', loc: 'foodmap.last_loc.v1' };
@@ -2563,8 +2564,8 @@
     if (PIN_SIZE) return;
     PIN_SIZE = new naver.maps.Size(22, 22);
     PIN_ANCHOR = new naver.maps.Point(11, 11);
-    CK_SIZE = new naver.maps.Size(40, 40);
-    CK_ANCHOR = new naver.maps.Point(20, 20);
+    CK_SIZE = new naver.maps.Size(44, 44);
+    CK_ANCHOR = new naver.maps.Point(22, 22);
   }
 
   function renderMarkers() {
@@ -2631,7 +2632,7 @@
         m = acquireMarker();
         m.setPosition(g.ll);
         m.setIcon({ content: '<span class="ck"><b>' + cnt + '</b></span>', size: CK_SIZE, anchor: CK_ANCHOR });
-        m.setZIndex(90);
+        m.setZIndex(110);
         m.setVisible(true);
       }
       m._fmClick = (function (grp) {
