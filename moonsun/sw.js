@@ -3,7 +3,7 @@
    같은 출처라 캐시 저장소를 함께 쓰므로, activate 에서는 moonsun- 캐시만 정리한다.
    places.enc.json(2.2MB)은 install 에서 미리 받지 않고 fetch 의 cacheFirst 가 받아 캐시한다 —
    새 버전 설치가 수십 ms 만에 끝나 skipWaiting → controllerchange → 새로고침이 바로 된다. */
-const VERSION = 'moonsun-v16-r1'; /* v14·v15 캐시를 받은 폰도 즉시 v16 화면으로 교체되도록 새 캐시 이름 사용 */
+const VERSION = 'moonsun-v17-r1'; /* v16 캐시를 받은 폰도 즉시 v17 화면으로 교체되도록 새 캐시 이름 사용 */
 const SHELL = [
   './',
   './index.html',
